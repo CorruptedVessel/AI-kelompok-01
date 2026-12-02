@@ -1,0 +1,2 @@
+﻿# AI-kelompok-01
+untuk
