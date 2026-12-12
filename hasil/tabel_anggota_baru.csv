@@ -1,0 +1,3 @@
+kelompok,n,aktual telat,prediksi terlambat,TP,FN,FP,TN,Recall,FPR,rata proba,proba min,proba max
+anggota baru (riwayat_pinjam=0),36,9,13,3,6,10,17,0.333,0.37,0.379,0.202,0.542
+seluruh data,1200,374,783,311,63,472,354,0.832,0.571,0.479,0.189,0.878

@@ -1,0 +1,4 @@
+jenis_anggota,n,Aktual telat,TP,FN,FP,TN,Recall,FN rate,FP rate,Precision
+dosen,150,34,23,11,47,69,0.676,0.324,0.405,0.329
+mahasiswa,940,306,263,43,381,253,0.859,0.141,0.601,0.408
+staf,110,34,25,9,44,32,0.735,0.265,0.579,0.362

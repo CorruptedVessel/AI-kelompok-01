@@ -1,0 +1,15 @@
+fitur,koefisien
+rasio_telat,0.358
+jumlah_buku,0.297
+akhir_semester,0.273
+jarak_km,0.193
+riwayat_telat,0.15
+kategori_buku_fiksi,-0.114
+kategori_buku_teks,0.095
+riwayat_pinjam,-0.085
+batas_hari,-0.065
+jenis_anggota_dosen,-0.047
+jenis_anggota_mahasiswa,0.027
+jenis_anggota_staf,0.02
+kategori_buku_referensi,0.017
+kategori_buku_jurnal,0.002
