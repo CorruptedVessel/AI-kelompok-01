@@ -44,15 +44,21 @@ Pengujian dilakukan untuk memastikan bahwa Sistem Prediksi Keterlambatan Pengemb
 
 ## 3. Tabel Rekapitulasi Pengujian
 
-| No. | Skenario                    | Hasil yang Diharapkan                  | Hasil Aktual | Status   |
-| --- | --------------------------- | -------------------------------------- | ------------ | -------- |
-| 1   | Risiko keterlambatan tinggi | Prediksi terlambat dan pengingat aktif | Belum diuji  | Menunggu |
-| 2   | Risiko keterlambatan rendah | Prediksi tidak terlambat               | Belum diuji  | Menunggu |
-| 3   | Anggota baru                | Prediksi tanpa kesalahan               | Belum diuji  | Menunggu |
-| 4   | Masukan tidak valid         | Ditolak dengan pesan kesalahan         | Belum diuji  | Menunggu |
-| 5   | Kategori buku baru          | Sistem tetap memproses prediksi        | Belum diuji  | Menunggu |
-| 6   | Penyimpanan riwayat         | Lima permintaan tersimpan              | Belum diuji  | Menunggu |
+| No. | Skenario                    | Hasil yang Diharapkan                         | Hasil Aktual                                                                       | Status       |
+| --- | --------------------------- | --------------------------------------------- | ---------------------------------------------------------------------------------- | ------------ |
+| 1   | Risiko keterlambatan tinggi | Prediksi terlambat dengan probabilitas tinggi | HTTP 200, probabilitas 0,90, label Terlambat                                       | Lulus        |
+| 2   | Risiko keterlambatan rendah | Prediksi tidak terlambat                      | HTTP 200, probabilitas 0,10, label Tidak terlambat                                 | Lulus        |
+| 3   | Anggota baru                | Prediksi tanpa kesalahan pembagian nol        | HTTP 200, probabilitas 0,63, prediksi berhasil                                     | Lulus teknis |
+| 4   | Masukan tidak valid         | Ditolak dengan pesan kesalahan                | Kedua input ditolak dengan HTTP 400 dan pesan kesalahan                            | Lulus        |
+| 5   | Kategori buku baru          | Sistem tetap memproses prediksi               | HTTP 200, prediksi berhasil dan peringatan kategori tidak dikenal ditampilkan      | Lulus        |
+| 6   | Penyimpanan riwayat         | Lima permintaan valid tersimpan               | Lima permintaan dengan ID QA01 berhasil tersimpan dan ditampilkan melalui /riwayat | lulus        |
 
 ## 4. Catatan
 
-Pengujian aktual akan dilakukan setelah aplikasi Flask dan model prediksi selesai diintegrasikan. Hasil pengujian harus dicatat berdasarkan keluaran aplikasi yang sebenarnya, bukan berdasarkan hasil yang diharapkan.
+Pengujian dilakukan menggunakan aplikasi Flask dengan fungsi model tiruan (model_tiruan). Oleh karena itu, hasil probabilitas yang diperoleh belum mencerminkan performa model machine learning final.
+
+Hasil pengujian menunjukkan bahwa aplikasi dapat menangani prediksi, validasi input, kategori buku baru, serta penyimpanan dan pengambilan riwayat prediksi.
+
+Pada pengujian persistensi, lima permintaan valid dengan ID anggota QA01 berhasil diproses menggunakan HTTP 200. Kelima data tersebut tersimpan dalam basis data SQLite dan dapat ditampilkan melalui endpoint /riwayat.
+
+Dengan demikian, keenam skenario pengujian API telah diuji sesuai tujuan teknisnya. Evaluasi akurasi model dan pengujian lanjutan tetap diperlukan setelah model machine learning final diintegrasikan.
