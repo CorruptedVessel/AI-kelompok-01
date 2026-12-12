@@ -1,16 +1,21 @@
+import numpy as np
 import pandas as pd
 
 df = pd.read_csv("data/peminjaman_buku_clean.csv")
 
 print("=== 1. PROPORSI TERLAMBAT KESELURUHAN (%) ===")
-print(df["Terlambat"].value_counts(normalize=True).mul(100).round(2))
+print(df["terlambat"].value_counts(normalize=True).mul(100).round(2))
 
-print("\n=== 2. PROPORSI TERLAMBAT PER JENIS PEMINJAM (%) ===")
-print(pd.crosstab(df["Jenis Peminjam"], df["Terlambat"], normalize="index").mul(100).round(2))
+print("\n=== 2. PROPORSI TERLAMBAT PER JENIS ANGGOTA (%) ===")
+print(pd.crosstab(df["jenis_anggota"], df["terlambat"], normalize="index").mul(100).round(2))
 
 print("\n=== 3. PROPORSI TERLAMBAT PER KATEGORI BUKU (%) ===")
-print(pd.crosstab(df["Kategori Buku"], df["Terlambat"], normalize="index").mul(100).round(2))
+print(pd.crosstab(df["kategori_buku"], df["terlambat"], normalize="index").mul(100).round(2))
 
-print("\n=== 4. SIMULASI FITUR RASIO_TELAT PER ANGGOTA ===")
-df["rasio_telat"] = df.groupby("ID Anggota")["Terlambat"].transform("mean").round(3)
-print(df[["ID Anggota", "Jenis Peminjam", "Terlambat", "rasio_telat"]].head(10))
+print("\n=== 4. REKAYASA FITUR RASIO_TELAT ===")
+df["rasio_telat"] = np.where(
+    df["riwayat_pinjam"] > 0,
+    (df["riwayat_telat"] / df["riwayat_pinjam"]).round(3),
+    0.0,
+)
+print(df[["id_anggota", "jenis_anggota", "riwayat_pinjam", "riwayat_telat", "rasio_telat", "terlambat"]].head(10))
