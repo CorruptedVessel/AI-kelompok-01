@@ -80,7 +80,7 @@ Hasil pengujian belum tersedia sehingga belum dapat disimpulkan apakah fitur `ja
 
 Berdasarkan pemeriksaan kode pada branch `feat/qa-ethics-salwa`:
 
-- `src/kode_awalk1.py` telah mendefinisikan Baseline, Logistic Regression, Random Forest, dan MLP.
+- `src/buat_dataset.py` telah mendefinisikan Baseline, Logistic Regression, Random Forest, dan MLP.
 - `src/eksplorasi_data.py` telah melakukan eksplorasi distribusi keterlambatan berdasarkan jenis anggota dan kategori buku.
 - Evaluasi Recall dan FPR per jenis anggota belum ditemukan.
 - Perbandingan model dengan dan tanpa fitur `jarak_km` belum ditemukan.

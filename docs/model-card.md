@@ -48,7 +48,7 @@ Kolom `id_anggota` merupakan identitas anggota yang harus dipseudonimkan dan tid
 
 ### 4. Metode dan Algoritma
 
-Kode awal pada `src/kode_awalk1.py` telah mendefinisikan empat pendekatan:
+Kode awal pada `src/buat_dataset.py` telah mendefinisikan empat pendekatan:
 
 1. Baseline menggunakan DummyClassifier.
 2. Logistic Regression.
