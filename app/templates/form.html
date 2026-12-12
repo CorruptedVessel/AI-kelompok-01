@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Form Petugas Sirkulasi</title>
+<style>
+  body { font-family: Arial, sans-serif; max-width: 520px; margin: 24px auto; padding: 0 12px; }
+  label { display: block; margin-top: 10px; font-weight: bold; }
+  input, select { width: 100%; padding: 6px; box-sizing: border-box; }
+  button { margin-top: 14px; padding: 10px 16px; cursor: pointer; }
+  button:disabled { cursor: not-allowed; opacity: 0.5; }
+  #hasil { margin-top: 18px; padding: 12px; border-radius: 6px; display: none; }
+  .berisiko { background: #fde8e8; border: 1px solid #e53e3e; }
+  .aman { background: #e6f6ea; border: 1px solid #2f9e44; }
+  .galat { background: #fff4e0; border: 1px solid #f08c00; }
+  .catatan { font-size: 12px; color: #555; margin-top: 20px; }
+</style>
+</head>
+<body>
+<h2>Prediksi Keterlambatan Pengembalian Buku</h2>
+
+<label>ID anggota (pseudonim)</label>
+<input id="id_anggota" value="A10001">
+
+<label>Jenis anggota</label>
+<select id="jenis_anggota" onchange="aturBatas()">
+  <option value="mahasiswa">mahasiswa</option>
+  <option value="dosen">dosen</option>
+  <option value="staf">staf</option>
+</select>
+
+<label>Kategori buku</label>
+<select id="kategori_buku">
+  <option value="teks">teks</option>
+  <option value="referensi">referensi</option>
+  <option value="fiksi">fiksi</option>
+  <option value="jurnal">jurnal</option>
+</select>
+
+<label>Jumlah buku (1-5)</label>
+<input id="jumlah_buku" type="number" value="1">
+
+<label>Batas hari (otomatis)</label>
+<input id="batas_hari" type="number" value="7" readonly>
+
+<label>Riwayat pinjam</label>
+<input id="riwayat_pinjam" type="number" value="0">
+
+<label>Riwayat telat</label>
+<input id="riwayat_telat" type="number" value="0">
+
+<label>Akhir semester (menjelang ujian)?</label>
+<select id="akhir_semester">
+  <option value="0">Tidak</option>
+  <option value="1">Ya</option>
+</select>
+
+<label>Jarak tempat tinggal ke kampus (km)</label>
+<input id="jarak_km" type="number" step="0.1" value="5">
+
+<button onclick="cekRisiko()">Cek risiko</button>
+<button id="btnPengingat" onclick="kirimPengingat()" disabled>Kirim pengingat</button>
+
+<div id="hasil"></div>
+
+<p class="catatan">Skor risiko hanya untuk mengirim pengingat lebih awal,
+bukan untuk denda, pemblokiran, atau penilaian kedisiplinan anggota.</p>
+
+<script>
+function aturBatas() {
+  const jenis = document.getElementById("jenis_anggota").value;
+  document.getElementById("batas_hari").value = (jenis === "mahasiswa") ? 7 : 14;
+}
+
+function tampil(kelas, html) {
+  const el = document.getElementById("hasil");
+  el.className = kelas;
+  el.style.display = "block";
+  el.innerHTML = html;
+}
+
+async function cekRisiko() {
+  const btn = document.getElementById("btnPengingat");
+  btn.disabled = true;
+
+  const ambil = id => document.getElementById(id).value;
+  const payload = {
+    id_anggota: ambil("id_anggota").trim(),
+    jenis_anggota: ambil("jenis_anggota"),
+    kategori_buku: ambil("kategori_buku"),
+    jumlah_buku: Number(ambil("jumlah_buku")),
+    batas_hari: Number(ambil("batas_hari")),
+    riwayat_pinjam: Number(ambil("riwayat_pinjam")),
+    riwayat_telat: Number(ambil("riwayat_telat")),
+    akhir_semester: Number(ambil("akhir_semester")),
+    jarak_km: Number(ambil("jarak_km"))
+  };
+
+  try {
+    const res = await fetch("/predict", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+
+    if (!res.ok) {
+      const rincian = (data.detail || [data.error]).join("<br>");
+      tampil("galat", "<b>Input tidak valid:</b><br>" + rincian);
+      return;
+    }
+
+    const persen = (data.probabilitas_terlambat * 100).toFixed(1);
+    if (data.terlambat === 1) {
+      tampil("berisiko", "<b>Berisiko terlambat</b> (probabilitas " + persen + "%)");
+      btn.disabled = false;
+    } else {
+      tampil("aman", "<b>Tidak berisiko terlambat</b> (probabilitas " + persen + "%)");
+    }
+  } catch (e) {
+    tampil("galat", "Tidak bisa menghubungi server. Pastikan Flask masih berjalan.");
+  }
+}
+
+function kirimPengingat() {
+  const id = document.getElementById("id_anggota").value.trim();
+  alert("Pengingat (simulasi) dikirim ke anggota " + id + ".");
+}
+</script>
+</body>
+</html>
