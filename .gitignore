@@ -1,0 +1,22 @@
+# Rahasia (salt pseudonimisasi)
+.env
+
+# Database log aplikasi
+*.db
+*.sqlite3
+
+# Data asli / mentah (jangan diunggah)
+data/mentah/
+
+# File sementara Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Lingkungan virtual
+venv/
+.venv/
+
+# File sistem
+.DS_Store
+Thumbs.db
