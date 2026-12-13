@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Tentang Model &amp; Etika{% endblock %}
+{% block konten %}
+{% macro f(x, d=3) %}{{ ("%." ~ d ~ "f")|format(x)|replace(".", ",") }}{% endmacro %}
+<div class="flex items-center flex-wrap justify-between gap20 mb-30">
+  <h3>Tentang Model &amp; Etika</h3>
+  <ul class="breadcrumbs flex items-center flex-wrap justify-start gap10">
+    <li><a href="{{ url_for('home') }}"><div class="text-tiny">Dashboard</div></a></li>
+    <li><i class="icon-chevron-right"></i></li>
+    <li><div class="text-tiny">Tentang</div></li>
+  </ul>
+</div>
+
+<div class="k1-grid-2 mb-30">
+  <div class="wg-box">
+    <div class="body-title mb-10">Untuk apa sistem ini?</div>
+    <div class="body-text">Sistem memperkirakan transaksi peminjaman yang berisiko terlambat dikembalikan, sehingga petugas sirkulasi dapat mengirim <b>pengingat lebih awal</b>. Keputusan yang dibantu AI hanya: <i>siapa yang diberi pengingat</i>.</div>
+    <div class="body-title mt-20 mb-10">Bagaimana modelnya?</div>
+    <ul class="k1-daftar body-text">
+      <li>Algoritma: Logistic Regression dengan class weight seimbang, dalam Pipeline (OneHotEncoder + StandardScaler).</li>
+      <li>Fitur: jenis anggota, kategori buku, jumlah buku, lama pinjam, riwayat pinjam dan telat, akhir semester, jarak, dan <code>rasio_telat</code> (riwayat telat dibagi riwayat pinjam).</li>
+      <li>Threshold {{ f(threshold) }}, dipilih dari prediksi cross-validation pada data latih agar recall tetap tinggi.</li>
+      <li>Data: 1.200 transaksi sintetis, sekitar 31% terlambat. ID anggota dipseudonimkan dan tidak dipakai sebagai fitur.</li>
+      {% if m %}<li>Hasil data uji: F1 {{ f(m.uji_akhir.f1) }}, recall {{ f(m.uji_akhir.recall) }}, precision {{ f(m.uji_akhir.precision) }}.</li>{% endif %}
+    </ul>
+  </div>
+
+  <div class="wg-box">
+    <div class="body-title mb-10">Yang tidak boleh dilakukan</div>
+    <ul class="k1-daftar body-text">
+      <li>Menjatuhkan <b>denda otomatis</b> berdasarkan skor.</li>
+      <li><b>Memblokir</b> hak meminjam berdasarkan skor.</li>
+      <li>Menilai <b>kedisiplinan</b> seseorang dari skor.</li>
+    </ul>
+    <div class="body-title mt-20 mb-10">Keterbatasan</div>
+    <ul class="k1-daftar body-text">
+      <li>Model memberi banyak pengingat yang tidak perlu (precision rendah); ini disengaja demi recall tinggi.</li>
+      <li>Kelompok dosen, staf, dan anggota baru berjumlah kecil sehingga angkanya tidak stabil.</li>
+      <li>Data bersifat sintetis; hasil pada data perpustakaan nyata dapat berbeda.</li>
+      <li>Fitur jarak ke kampus berpotensi mencerminkan kondisi sosial-ekonomi dan telah diuji dengan dan tanpa fitur tersebut.</li>
+    </ul>
+  </div>
+</div>
+
+<div class="k1-etika">Dokumen lengkap: <code>docs/model-card.md</code>, <code>docs/audit-fairness.md</code>, dan <code>docs/skenario-pengujian.md</code> di repository.</div>
+{% endblock %}
