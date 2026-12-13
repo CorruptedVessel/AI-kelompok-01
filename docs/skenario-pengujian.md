@@ -2,63 +2,111 @@
 
 ## 1. Tujuan Pengujian
 
-Pengujian dilakukan untuk memastikan bahwa Sistem Prediksi Keterlambatan Pengembalian Buku Perpustakaan dapat menerima masukan pengguna, menghasilkan prediksi, menangani masukan yang tidak valid, serta menyimpan riwayat prediksi dengan baik.
+Pengujian dilakukan untuk memeriksa fungsi aplikasi Sistem Prediksi Keterlambatan Pengembalian Buku Perpustakaan, terutama integrasi antara aplikasi Flask, model machine learning final, dan basis data SQLite.
 
-## 2. Skenario Pengujian
+Pemeriksaan mencakup proses prediksi, validasi masukan, penanganan anggota baru, kategori buku yang tidak dikenal, serta penyimpanan dan pengambilan riwayat prediksi.
 
-### Pengujian 1 — Anggota dengan Risiko Keterlambatan Tinggi
+Dokumen ini membedakan antara pemeriksaan kode dan pengujian langsung. Keberadaan fungsi pada kode tidak otomatis membuktikan bahwa fungsi tersebut telah berhasil dijalankan.
 
-- **Kondisi:** Anggota berjenis mahasiswa, meminjam 5 buku teks, berada pada akhir semester, dan memiliki riwayat keterlambatan 8 dari 10 peminjaman sebelumnya.
-- **Tujuan:** Menguji kemampuan sistem mengenali anggota dengan risiko keterlambatan tinggi.
-- **Hasil yang diharapkan:** Sistem menghasilkan prediksi terlambat dengan probabilitas yang relatif tinggi dan tombol pengingat aktif.
+## 2. Implementasi yang Diperiksa
 
-### Pengujian 2 — Anggota dengan Risiko Keterlambatan Rendah
+Berdasarkan pemeriksaan kode `app/app.py` pada `origin/main` terbaru, aplikasi telah menggunakan:
 
-- **Kondisi:** Anggota berjenis dosen, meminjam 1 buku referensi, dan tidak memiliki riwayat keterlambatan dari 20 peminjaman sebelumnya.
-- **Tujuan:** Menguji kemampuan sistem mengenali anggota dengan risiko keterlambatan rendah.
-- **Hasil yang diharapkan:** Sistem dapat menghasilkan prediksi tidak terlambat.
+- Fungsi `muat_model()` dan `prediksi()` dari `src/fitur.py`.
+- Artefak model `app/model_terlambat.joblib`.
+- Threshold yang diambil dari paket model.
+- Validasi data sebelum proses prediksi.
+- Basis data SQLite untuk menyimpan riwayat prediksi.
+- Endpoint `/predict` untuk menghasilkan prediksi.
+- Endpoint `/riwayat` untuk mengambil riwayat prediksi.
+
+Pemeriksaan tersebut merupakan pemeriksaan statis terhadap kode. Pengujian langsung pada aplikasi tetap diperlukan untuk memastikan seluruh fungsi berjalan sesuai rancangan.
+
+## 3. Skenario Pengujian
+
+### Pengujian 1 — Prediksi Risiko Keterlambatan
+
+- **Kondisi:** Pengguna mengirimkan data peminjaman yang valid melalui endpoint `/predict`.
+- **Tujuan:** Memastikan aplikasi memuat dan menggunakan model Logistic Regression final.
+- **Hasil yang diharapkan:** Sistem mengembalikan probabilitas, label prediksi, dan threshold yang digunakan model.
+- **Dasar pemeriksaan kode:** Fungsi `prediksi(PAKET, ...)` pada `app/app.py`.
+- **Status:** Belum diuji langsung.
+
+### Pengujian 2 — Anggota dengan Riwayat Keterlambatan Rendah
+
+- **Kondisi:** Anggota memiliki riwayat peminjaman dan keterlambatan yang rendah.
+- **Tujuan:** Memeriksa apakah sistem dapat menghasilkan prediksi berdasarkan masukan riwayat anggota.
+- **Hasil yang diharapkan:** Sistem memberikan probabilitas dan label prediksi tanpa kesalahan pemrosesan.
+- **Dasar pemeriksaan kode:** Data yang telah divalidasi diteruskan ke fungsi `prediksi()`.
+- **Status:** Belum diuji langsung.
 
 ### Pengujian 3 — Anggota Baru
 
 - **Kondisi:** Anggota belum memiliki riwayat peminjaman (`riwayat_pinjam = 0`).
-- **Tujuan:** Memastikan sistem dapat menangani anggota yang belum mempunyai riwayat transaksi.
-- **Hasil yang diharapkan:** Sistem tetap menghasilkan prediksi tanpa mengalami kesalahan perhitungan, seperti pembagian dengan nol.
+- **Tujuan:** Memastikan sistem dapat menangani anggota baru dan memberikan informasi keterbatasan prediksi.
+- **Hasil yang diharapkan:** Sistem menghasilkan prediksi dan memberikan peringatan bahwa prediksi anggota baru menggunakan nilai default untuk fitur riwayat.
+- **Dasar pemeriksaan kode:** Penentuan `anggota_baru` dan pesan peringatan pada endpoint `/predict`.
+- **Status:** Belum diuji langsung.
 
 ### Pengujian 4 — Masukan Tidak Valid
 
-- **Kondisi:** Pengguna memasukkan jumlah buku bernilai negatif (`jumlah_buku = -2`) atau tidak mengisi jenis anggota.
-- **Tujuan:** Menguji validasi masukan pada aplikasi.
-- **Hasil yang diharapkan:** Sistem menolak masukan yang tidak valid dan memberikan pesan kesalahan yang jelas dengan respons HTTP 400.
+- **Kondisi:** Pengguna mengirimkan JSON kosong, data bukan objek JSON, jumlah buku negatif, atau kolom wajib yang kosong.
+- **Tujuan:** Memastikan validasi dilakukan sebelum proses prediksi.
+- **Hasil yang diharapkan:** Sistem menolak masukan tidak valid dan memberikan respons HTTP 400 beserta informasi kesalahan.
+- **Dasar pemeriksaan kode:** Fungsi `validasi()` dan pemeriksaan JSON pada endpoint `/predict`.
+- **Status:** Belum diuji langsung.
 
-### Pengujian 5 — Kategori Buku Baru
+### Pengujian 5 — Kategori Buku yang Tidak Dikenal
 
-- **Kondisi:** Pengguna memasukkan kategori buku yang belum pernah ditemukan pada data pelatihan, misalnya `majalah`.
-- **Tujuan:** Memastikan sistem dapat menangani kategori baru.
-- **Hasil yang diharapkan:** Sistem tidak mengalami crash dan tetap dapat memproses prediksi menggunakan penanganan kategori yang belum dikenal (`handle_unknown`).
+- **Kondisi:** Pengguna mengirimkan kategori buku yang tidak termasuk kategori yang dikenal aplikasi.
+- **Tujuan:** Memeriksa penanganan kategori yang tidak dikenal oleh aplikasi maupun model.
+- **Hasil yang diharapkan:** Sistem memproses prediksi sesuai konfigurasi preprocessing model dan memberikan peringatan bahwa kategori buku tidak dikenal.
+- **Dasar pemeriksaan kode:** Penentuan `kategori_dikenal` dan penambahan peringatan pada endpoint `/predict`.
+- **Status:** Belum diuji langsung.
 
-### Pengujian 6 — Penyimpanan Riwayat Prediksi
+### Pengujian 6 — Penyimpanan dan Pengambilan Riwayat Prediksi
 
-- **Kondisi:** Pengguna mengirimkan lima permintaan prediksi secara berurutan.
-- **Tujuan:** Memastikan setiap permintaan prediksi tersimpan dalam basis data.
-- **Hasil yang diharapkan:** Lima permintaan tersimpan sebagai lima baris data dan dapat ditampilkan melalui endpoint `/riwayat`.
+- **Kondisi:** Pengguna mengirimkan permintaan prediksi yang valid.
+- **Tujuan:** Memastikan hasil prediksi disimpan ke SQLite dan dapat diambil melalui endpoint `/riwayat`.
+- **Hasil yang diharapkan:** Data prediksi tersimpan dan endpoint `/riwayat` mengembalikan jumlah serta daftar maksimal 20 riwayat terbaru.
+- **Dasar pemeriksaan kode:** Perintah `INSERT` pada endpoint `/predict` dan `SELECT` pada endpoint `/riwayat`.
+- **Status:** Belum diuji langsung.
 
-## 3. Tabel Rekapitulasi Pengujian
+## 4. Tabel Rekapitulasi Pengujian
 
-| No. | Skenario                    | Hasil yang Diharapkan                         | Hasil Aktual                                                                       | Status       |
-| --- | --------------------------- | --------------------------------------------- | ---------------------------------------------------------------------------------- | ------------ |
-| 1   | Risiko keterlambatan tinggi | Prediksi terlambat dengan probabilitas tinggi | HTTP 200, probabilitas 0,90, label Terlambat                                       | Lulus        |
-| 2   | Risiko keterlambatan rendah | Prediksi tidak terlambat                      | HTTP 200, probabilitas 0,10, label Tidak terlambat                                 | Lulus        |
-| 3   | Anggota baru                | Prediksi tanpa kesalahan pembagian nol        | HTTP 200, probabilitas 0,63, prediksi berhasil                                     | Lulus teknis |
-| 4   | Masukan tidak valid         | Ditolak dengan pesan kesalahan                | Kedua input ditolak dengan HTTP 400 dan pesan kesalahan                            | Lulus        |
-| 5   | Kategori buku baru          | Sistem tetap memproses prediksi               | HTTP 200, prediksi berhasil dan peringatan kategori tidak dikenal ditampilkan      | Lulus        |
-| 6   | Penyimpanan riwayat         | Lima permintaan valid tersimpan               | Lima permintaan dengan ID QA01 berhasil tersimpan dan ditampilkan melalui /riwayat | lulus        |
+| No. | Skenario | Hasil yang Diharapkan | Hasil Aktual | Status |
+|---|---|---|---|---|
+| 1 | Prediksi risiko keterlambatan | Probabilitas dan label dari model final | Belum diuji | Belum diuji |
+| 2 | Riwayat keterlambatan rendah | Prediksi sesuai masukan | Belum diuji | Belum diuji |
+| 3 | Anggota baru | Prediksi dan peringatan keterbatasan | Belum diuji | Belum diuji |
+| 4 | Masukan tidak valid | HTTP 400 dan pesan kesalahan | Belum diuji | Belum diuji |
+| 5 | Kategori buku tidak dikenal | Prediksi dan peringatan kategori | Belum diuji | Belum diuji |
+| 6 | Penyimpanan riwayat | Data tersimpan dan dapat diambil | Belum diuji | Belum diuji |
 
-## 4. Catatan
+## 5. Catatan Pemeriksaan Kode
 
-Pengujian dilakukan menggunakan aplikasi Flask dengan fungsi model tiruan (model_tiruan). Oleh karena itu, hasil probabilitas yang diperoleh belum mencerminkan performa model machine learning final.
+Pemeriksaan statis terhadap `origin/main` menunjukkan bahwa aplikasi telah memiliki fungsi integrasi model final, validasi masukan, penanganan anggota baru, penanganan kategori yang tidak dikenal, serta penyimpanan dan pengambilan riwayat.
 
-Hasil pengujian menunjukkan bahwa aplikasi dapat menangani prediksi, validasi input, kategori buku baru, serta penyimpanan dan pengambilan riwayat prediksi.
+Meskipun demikian, pemeriksaan kode belum membuktikan keberhasilan eksekusi seluruh fungsi tersebut.
 
-Pada pengujian persistensi, lima permintaan valid dengan ID anggota QA01 berhasil diproses menggunakan HTTP 200. Kelima data tersebut tersimpan dalam basis data SQLite dan dapat ditampilkan melalui endpoint /riwayat.
+Beberapa aspek tambahan yang masih perlu diperiksa melalui pengujian langsung meliputi:
 
-Dengan demikian, keenam skenario pengujian API telah diuji sesuai tujuan teknisnya. Evaluasi akurasi model dan pengujian lanjutan tetap diperlukan setelah model machine learning final diintegrasikan.
+1. Kesesuaian hasil prediksi aplikasi dengan hasil pemanggilan model secara langsung.
+2. Penanganan nilai numerik tidak valid, seperti NaN dan Infinity.
+3. Penanganan jumlah buku dan jumlah riwayat yang seharusnya berupa bilangan bulat.
+4. Keberhasilan penyimpanan dan pengambilan riwayat setelah aplikasi dijalankan.
+5. Kesesuaian versi scikit-learn dengan versi yang digunakan ketika artefak model dibuat.
+
+## 6. Catatan Pengujian Versi Sebelumnya
+
+Pengujian versi sebelumnya dilakukan ketika aplikasi masih menggunakan fungsi model tiruan (`model_tiruan`).
+
+Pengujian tersebut mencakup prediksi risiko tinggi, prediksi risiko rendah, anggota baru, validasi masukan, kategori buku baru, dan penyimpanan riwayat.
+
+Hasil pengujian versi tersebut hanya menjadi bukti awal fungsi teknis aplikasi. Hasil probabilitas dan labelnya tidak dapat digunakan untuk menggambarkan performa model machine learning final.
+
+## 7. Kesimpulan
+
+Berdasarkan pemeriksaan kode pada `origin/main` terbaru, integrasi model Logistic Regression final ke aplikasi Flask telah tersedia. Aplikasi juga memiliki mekanisme validasi masukan, penanganan anggota baru dan kategori tidak dikenal, serta penyimpanan dan pengambilan riwayat prediksi.
+
+Namun, enam skenario pengujian pada dokumen ini belum dinyatakan lulus karena belum dilakukan pengujian langsung terhadap versi aplikasi terbaru. Hasil pengujian perlu dilengkapi dengan bukti eksekusi sebelum statusnya diperbarui.

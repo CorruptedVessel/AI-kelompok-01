@@ -1,10 +1,12 @@
-# Audit Fairness Model
+﻿# Audit Fairness Model
 
 ## 1. Tujuan Audit
 
-Audit fairness dilakukan untuk mengetahui apakah model prediksi keterlambatan pengembalian buku memberikan hasil yang adil bagi setiap jenis anggota perpustakaan.
+Audit fairness dilakukan untuk mengevaluasi perbedaan performa model prediksi keterlambatan pengembalian buku pada setiap jenis anggota perpustakaan.
 
-Pengujian direncanakan dengan membandingkan performa model pada tiga kelompok anggota, yaitu mahasiswa, dosen, dan staf.
+Kelompok yang diperiksa terdiri atas mahasiswa, dosen, dan staf. Evaluasi menggunakan indikator Recall, False Positive Rate (FPR), False Negative (FN), dan False Positive (FP).
+
+Audit tambahan juga dilakukan untuk mengetahui pengaruh penggunaan fitur `jarak_km` terhadap performa model.
 
 ## 2. Kelompok yang Diaudit
 
@@ -15,14 +17,18 @@ Pengujian direncanakan dengan membandingkan performa model pada tiga kelompok an
 | 3   | Staf          |         110 |
 |     | **Total**     |   **1.200** |
 
+Jumlah data setiap kelompok tidak seimbang. Mahasiswa merupakan kelompok dengan jumlah transaksi terbesar, sedangkan staf merupakan kelompok dengan jumlah transaksi terkecil.
+
 ## 3. Indikator Audit
 
 Audit menggunakan indikator berikut:
 
-- **Recall:** Mengukur kemampuan model mengenali transaksi yang benar-benar terlambat.
-- **False Positive Rate (FPR):** Mengukur proporsi transaksi yang sebenarnya tidak terlambat, tetapi diprediksi terlambat.
+- **Recall:** Kemampuan model mengenali transaksi yang benar-benar terlambat.
+- **False Positive Rate (FPR):** Proporsi transaksi yang sebenarnya tidak terlambat, tetapi diprediksi terlambat.
 - **False Negative (FN):** Jumlah transaksi yang sebenarnya terlambat, tetapi diprediksi tidak terlambat.
 - **False Positive (FP):** Jumlah transaksi yang sebenarnya tidak terlambat, tetapi diprediksi terlambat.
+
+Selisih Recall dihitung dengan mengurangi Recall tertinggi dengan Recall terendah antarkelompok.
 
 ## 4. Hasil Pemeriksaan Awal Dataset
 
@@ -35,65 +41,89 @@ Berdasarkan pemeriksaan terhadap `data/peminjaman_buku_clean.csv`, diperoleh has
 | Staf          |         110 |               34 |                30,9% |
 | **Total**     |   **1.200** |          **374** |            **31,2%** |
 
-Pemeriksaan menunjukkan bahwa jumlah data mahasiswa lebih banyak dibandingkan dosen dan staf. Persentase keterlambatan juga berbeda pada setiap kelompok.
-
-Kondisi tersebut menjadi dasar untuk melakukan evaluasi performa model secara terpisah pada setiap kelompok.
-
 Tidak ditemukan nilai kosong pada seluruh 10 kolom dataset.
 
-**Catatan:** Hasil pada bagian ini merupakan analisis distribusi data, bukan hasil pengukuran fairness model.
+Perbedaan jumlah data dan proporsi keterlambatan menjadi alasan untuk mengevaluasi performa model berdasarkan kelompok anggota.
 
-## 5. Tabel Hasil Audit Performa Model
+Hasil pemeriksaan distribusi ini merupakan gambaran karakteristik dataset dan bukan bukti bahwa model mengalami bias.
 
-Audit performa model belum dapat dihitung karena implementasi model final dan hasil prediksi pada data pengujian belum tersedia pada branch yang diperiksa.
+## 5. Hasil Audit Performa Model
 
-| Jenis Anggota |         Recall |            FPR |             FN |             FP |
-| ------------- | -------------: | -------------: | -------------: | -------------: |
-| Mahasiswa     | Belum dihitung | Belum dihitung | Belum dihitung | Belum dihitung |
-| Dosen         | Belum dihitung | Belum dihitung | Belum dihitung | Belum dihitung |
-| Staf          | Belum dihitung | Belum dihitung | Belum dihitung | Belum dihitung |
+Berdasarkan `origin/main:hasil/tabel_fn_fp_per_jenis.csv`, diperoleh hasil audit berikut:
 
-## 6. Target Pemeriksaan Keadilan
+| Jenis Anggota | Jumlah Data | Aktual Terlambat | Recall |   FPR |  FN |  FP |
+| ------------- | ----------: | ---------------: | -----: | ----: | --: | --: |
+| Mahasiswa     |         940 |              306 |  0,859 | 0,601 |  43 | 381 |
+| Dosen         |         150 |               34 |  0,676 | 0,405 |  11 |  47 |
+| Staf          |         110 |               34 |  0,735 | 0,579 |   9 |  44 |
 
-Berdasarkan Project Charter, target pemeriksaan fairness adalah:
+### Interpretasi hasil
 
-- Selisih Recall antarkelompok maksimal 0,20 untuk target minimum.
-- Selisih Recall antarkelompok maksimal 0,15 untuk target yang baik.
-- Perbedaan FPR antarkelompok juga perlu diperhatikan.
+1. Mahasiswa memiliki Recall tertinggi sebesar 0,859.
+2. Dosen memiliki Recall terendah sebesar 0,676.
+3. Staf memiliki Recall sebesar 0,735.
+4. FPR tertinggi terdapat pada mahasiswa sebesar 0,601.
+5. FPR terendah terdapat pada dosen sebesar 0,405.
 
-Selisih Recall dihitung dari nilai Recall tertinggi dikurangi nilai Recall terendah di antara kelompok anggota.
+Selisih Recall antarkelompok adalah:
 
-## 7. Pemeriksaan Fitur Jarak
+0,859 - 0,676 = **0,183**.
 
-Fitur `jarak_km` perlu diperiksa karena jarak tempat tinggal ke perpustakaan berpotensi menjadi indikator tidak langsung kondisi sosial ekonomi anggota.
+Berdasarkan Project Charter:
 
-Pemeriksaan direncanakan melalui perbandingan dua kondisi:
+- Target minimum: selisih Recall maksimal 0,20.
+- Target baik: selisih Recall maksimal 0,15.
 
-1. Model menggunakan fitur `jarak_km`.
-2. Model tanpa menggunakan fitur `jarak_km`.
+Dengan demikian, hasil audit memenuhi target minimum, tetapi belum mencapai target baik.
 
-Perbandingan ini diperlukan untuk mengetahui pengaruh fitur tersebut terhadap performa dan kesetaraan hasil prediksi.
+Hasil tersebut menunjukkan adanya perbedaan performa model antarkelompok yang masih perlu diperhatikan.
 
-Hasil pengujian belum tersedia sehingga belum dapat disimpulkan apakah fitur `jarak_km` menimbulkan bias.
+**Catatan metodologi:** Tabel audit per jenis anggota mencakup 1.200 transaksi berdasarkan hasil prediksi audit yang dihasilkan eksperimen. Angka ini tidak boleh disamakan dengan evaluasi akhir pada 240 data uji yang disajikan dalam `origin/main:hasil/metrik_final.json`.
 
-## 8. Kondisi Implementasi Saat Ini
+## 6. Pemeriksaan Berdasarkan Kategori Buku
 
-Berdasarkan pemeriksaan kode pada branch `feat/qa-ethics-salwa`:
+Selain jenis anggota, performa model juga diperiksa berdasarkan kategori buku melalui `origin/main:hasil/tabel_fn_fp_per_kategori.csv`.
 
-- `src/kode_awalk1.py` telah mendefinisikan Baseline, Logistic Regression, Random Forest, dan MLP.
-- `src/eksplorasi_data.py` telah melakukan eksplorasi distribusi keterlambatan berdasarkan jenis anggota dan kategori buku.
-- Evaluasi Recall dan FPR per jenis anggota belum ditemukan.
-- Perbandingan model dengan dan tanpa fitur `jarak_km` belum ditemukan.
-- Aplikasi Flask masih menggunakan fungsi model tiruan (`model_tiruan`), bukan model ML final.
+| Kategori Buku | Jumlah Data | Aktual Terlambat | Recall |   FPR |  FN |  FP |
+| ------------- | ----------: | ---------------: | -----: | ----: | --: | --: |
+| Teks          |         619 |              210 |  0,876 | 0,621 |  26 | 254 |
+| Referensi     |         256 |               77 |  0,727 | 0,508 |  21 |  91 |
+| Fiksi         |         210 |               51 |  0,843 | 0,472 |   8 |  75 |
+| Jurnal        |         115 |               36 |  0,778 | 0,658 |   8 |  52 |
 
-Dengan demikian, hasil audit fairness model masih berstatus menunggu integrasi model final dan evaluasi pada data pengujian.
+### Interpretasi hasil
 
-## 9. Kesimpulan Audit
+1. Kategori teks memiliki Recall tertinggi sebesar 0,876.
+2. Kategori referensi memiliki Recall terendah sebesar 0,727.
+3. Kategori jurnal memiliki FPR tertinggi sebesar 0,658.
+4. Kategori fiksi memiliki FPR sebesar 0,472.
 
-Pemeriksaan awal menunjukkan bahwa distribusi data antarjenis anggota belum seimbang. Mahasiswa mendominasi dataset dengan 940 dari 1.200 transaksi.
+Hasil ini menunjukkan bahwa performa model berbeda pada setiap kategori buku. Perbedaan tersebut perlu diperhatikan dalam evaluasi lanjutan.
 
-Perbedaan proporsi keterlambatan antar kelompok perlu diperhatikan dalam evaluasi model. Namun, kondisi tersebut belum cukup untuk menyatakan bahwa model mengalami bias.
+## 7. Audit Penggunaan Fitur Jarak
 
-Audit lanjutan perlu dilakukan setelah model final tersedia, khususnya melalui pengukuran Recall, FPR, FN, dan FP pada setiap jenis anggota serta pengujian pengaruh fitur `jarak_km`.
+Pengujian tambahan dilakukan dengan membandingkan model yang menggunakan fitur `jarak_km` dan model tanpa fitur tersebut.
 
-Prediksi model hanya digunakan sebagai dasar pemberian pengingat awal, bukan untuk memberikan denda, memblokir keanggotaan, atau menilai kedisiplinan anggota.
+| Kondisi           | CV F1 | CV Recall | F1 Uji | Recall Uji | Precision Uji | FPR Uji |
+| ----------------- | ----: | --------: | -----: | ---------: | ------------: | ------: |
+| Dengan `jarak_km` | 0,534 |     0,625 |  0,556 |      0,827 |         0,419 |   0,521 |
+| Tanpa `jarak_km`  | 0,511 |     0,609 |  0,546 |      0,707 |         0,445 |   0,400 |
+
+Penggunaan fitur `jarak_km` meningkatkan Recall dan F1-score pada data uji, tetapi juga meningkatkan FPR dan menurunkan Precision.
+
+Jarak dapat berkaitan dengan kondisi geografis dan sosial ekonomi anggota. Oleh karena itu, penggunaan fitur ini perlu dievaluasi secara hati-hati. Hasil eksperimen belum cukup untuk menyimpulkan bahwa fitur tersebut sepenuhnya adil atau bebas dari dampak diskriminatif.
+
+## 8. Kesimpulan dan Rekomendasi
+
+Berdasarkan hasil audit:
+
+1. Selisih Recall antarkelompok jenis anggota sebesar 0,183. Nilai ini memenuhi target minimum Project Charter sebesar 0,20, tetapi belum mencapai target baik sebesar 0,15.
+2. Kelompok dosen memiliki Recall terendah, yaitu 0,676.
+3. Kategori referensi memiliki Recall terendah, yaitu 0,727.
+4. Fitur `jarak_km` meningkatkan Recall, tetapi juga meningkatkan False Positive Rate.
+5. Perbedaan performa antarkelompok perlu dipantau dan dievaluasi secara berkala.
+
+Hasil prediksi hanya boleh digunakan sebagai alat bantu pemberian pengingat awal. Prediksi tidak boleh menjadi dasar otomatis untuk pemberian denda, pemblokiran keanggotaan, atau penilaian kedisiplinan anggota.
+
+**Catatan metodologi:** Audit berdasarkan jenis anggota dan kategori buku menggunakan 1.200 transaksi dengan prediksi out-of-fold (OOF). Hasil tersebut berbeda cakupan dengan evaluasi akhir pada 240 data uji dan tidak boleh disamakan.
+
