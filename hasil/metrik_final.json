@@ -1,0 +1,236 @@
+{
+  "threshold": 0.411,
+  "uji_akhir": {
+    "accuracy": 0.588,
+    "precision": 0.419,
+    "recall": 0.827,
+    "f1": 0.556,
+    "roc_auc": 0.721,
+    "tp": 62,
+    "fn": 13,
+    "fp": 86,
+    "tn": 79
+  },
+  "sebelum_sesudah": [
+    {
+      "tahap": "A. LR tanpa class weight (thr 0,50)",
+      "accuracy": 0.746,
+      "precision": 0.75,
+      "recall": 0.28,
+      "f1": 0.408,
+      "roc_auc": 0.726,
+      "tp": 21,
+      "fn": 54,
+      "fp": 7,
+      "tn": 158
+    },
+    {
+      "tahap": "B. + class_weight balanced (thr 0,50)",
+      "accuracy": 0.688,
+      "precision": 0.5,
+      "recall": 0.6,
+      "f1": 0.545,
+      "roc_auc": 0.72,
+      "tp": 45,
+      "fn": 30,
+      "fp": 45,
+      "tn": 120
+    },
+    {
+      "tahap": "C. + rasio_telat (thr 0,50)",
+      "accuracy": 0.683,
+      "precision": 0.495,
+      "recall": 0.627,
+      "f1": 0.553,
+      "roc_auc": 0.726,
+      "tp": 47,
+      "fn": 28,
+      "fp": 48,
+      "tn": 117
+    },
+    {
+      "tahap": "D. + GridSearchCV (thr 0,50)",
+      "accuracy": 0.662,
+      "precision": 0.467,
+      "recall": 0.573,
+      "f1": 0.515,
+      "roc_auc": 0.721,
+      "tp": 43,
+      "fn": 32,
+      "fp": 49,
+      "tn": 116
+    },
+    {
+      "tahap": "E. + threshold 0.411 (tuning OOF latih)",
+      "accuracy": 0.588,
+      "precision": 0.419,
+      "recall": 0.827,
+      "f1": 0.556,
+      "roc_auc": 0.721,
+      "tp": 62,
+      "fn": 13,
+      "fp": 86,
+      "tn": 79
+    },
+    {
+      "tahap": "E'. Threshold nested (estimasi jujur)",
+      "accuracy": 0.566,
+      "precision": 0.401,
+      "recall": 0.799,
+      "f1": 0.534,
+      "roc_auc": 0.711,
+      "tp": 239,
+      "fn": 60,
+      "fp": 357,
+      "tn": 304
+    }
+  ],
+  "cv_terbaik": {
+    "model": "Logistic Regression",
+    "C": 0.01
+  },
+  "per_jenis": [
+    {
+      "jenis_anggota": "dosen",
+      "n": 150,
+      "Aktual telat": 34,
+      "TP": 23,
+      "FN": 11,
+      "FP": 47,
+      "TN": 69,
+      "Recall": 0.676,
+      "FN rate": 0.324,
+      "FP rate": 0.405,
+      "Precision": 0.329
+    },
+    {
+      "jenis_anggota": "mahasiswa",
+      "n": 940,
+      "Aktual telat": 306,
+      "TP": 263,
+      "FN": 43,
+      "FP": 381,
+      "TN": 253,
+      "Recall": 0.859,
+      "FN rate": 0.141,
+      "FP rate": 0.601,
+      "Precision": 0.408
+    },
+    {
+      "jenis_anggota": "staf",
+      "n": 110,
+      "Aktual telat": 34,
+      "TP": 25,
+      "FN": 9,
+      "FP": 44,
+      "TN": 32,
+      "Recall": 0.735,
+      "FN rate": 0.265,
+      "FP rate": 0.579,
+      "Precision": 0.362
+    }
+  ],
+  "per_kategori": [
+    {
+      "kategori_buku": "teks",
+      "n": 619,
+      "Aktual telat": 210,
+      "TP": 184,
+      "FN": 26,
+      "FP": 254,
+      "TN": 155,
+      "Recall": 0.876,
+      "FN rate": 0.124,
+      "FP rate": 0.621,
+      "Precision": 0.42
+    },
+    {
+      "kategori_buku": "referensi",
+      "n": 256,
+      "Aktual telat": 77,
+      "TP": 56,
+      "FN": 21,
+      "FP": 91,
+      "TN": 88,
+      "Recall": 0.727,
+      "FN rate": 0.273,
+      "FP rate": 0.508,
+      "Precision": 0.381
+    },
+    {
+      "kategori_buku": "fiksi",
+      "n": 210,
+      "Aktual telat": 51,
+      "TP": 43,
+      "FN": 8,
+      "FP": 75,
+      "TN": 84,
+      "Recall": 0.843,
+      "FN rate": 0.157,
+      "FP rate": 0.472,
+      "Precision": 0.364
+    },
+    {
+      "kategori_buku": "jurnal",
+      "n": 115,
+      "Aktual telat": 36,
+      "TP": 28,
+      "FN": 8,
+      "FP": 52,
+      "TN": 27,
+      "Recall": 0.778,
+      "FN rate": 0.222,
+      "FP rate": 0.658,
+      "Precision": 0.35
+    }
+  ],
+  "koefisien": {
+    "rasio_telat": 0.358,
+    "jumlah_buku": 0.297,
+    "akhir_semester": 0.273,
+    "jarak_km": 0.193,
+    "riwayat_telat": 0.15,
+    "kategori_buku_fiksi": -0.114,
+    "kategori_buku_teks": 0.095,
+    "riwayat_pinjam": -0.085,
+    "batas_hari": -0.065,
+    "jenis_anggota_dosen": -0.047,
+    "jenis_anggota_mahasiswa": 0.027,
+    "jenis_anggota_staf": 0.02,
+    "kategori_buku_referensi": 0.017,
+    "kategori_buku_jurnal": 0.002
+  },
+  "anggota_baru": [
+    {
+      "kelompok": "anggota baru (riwayat_pinjam=0)",
+      "n": 36,
+      "aktual telat": 9,
+      "prediksi terlambat": 13,
+      "TP": 3,
+      "FN": 6,
+      "FP": 10,
+      "TN": 17,
+      "Recall": 0.333,
+      "FPR": 0.37,
+      "rata proba": 0.379,
+      "proba min": 0.202,
+      "proba max": 0.542
+    },
+    {
+      "kelompok": "seluruh data",
+      "n": 1200,
+      "aktual telat": 374,
+      "prediksi terlambat": 783,
+      "TP": 311,
+      "FN": 63,
+      "FP": 472,
+      "TN": 354,
+      "Recall": 0.832,
+      "FPR": 0.571,
+      "rata proba": 0.479,
+      "proba min": 0.189,
+      "proba max": 0.878
+    }
+  ],
+  "selisih_recall": 0.183
+}

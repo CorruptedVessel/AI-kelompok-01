@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block konten %}
+{% macro f(x, d=3) %}{{ ("%." ~ d ~ "f")|format(x)|replace(".", ",") }}{% endmacro %}
+{% macro lencana(s) %}<span class="k1-badge {{ {'Sangat baik':'ok','Baik':'baik','Minimal':'min','Belum memenuhi':'bad'}[s] }}">{{ s }}</span>{% endmacro %}
+
+<div class="flex items-center flex-wrap justify-between gap20 mb-30">
+  <h3>Dashboard Model</h3>
+  <ul class="breadcrumbs flex items-center flex-wrap justify-start gap10">
+    <li><div class="text-tiny">Beranda</div></li>
+    <li><i class="icon-chevron-right"></i></li>
+    <li><div class="text-tiny">Dashboard</div></li>
+  </ul>
+</div>
+
+{% if not m %}
+  <div class="wg-box"><div class="body-text">Berkas <code>hasil/metrik_final.json</code> belum ditemukan. Jalankan <code>python src/latih_model.py</code> terlebih dahulu.</div></div>
+{% else %}
+  {% set u = m.uji_akhir %}
+  <div class="k1-grid-4 mb-30">
+    <div class="k1-stat">
+      <div class="label">F1-score (kelas terlambat)</div>
+      <div class="nilai">{{ f(u.f1) }}</div>
+      <div class="ket">{{ lencana(r.status_f1) }} &nbsp;target minimal 0,50</div>
+    </div>
+    <div class="k1-stat">
+      <div class="label">Recall (terlambat tertangkap)</div>
+      <div class="nilai">{{ f(u.recall) }}</div>
+      <div class="ket">{{ lencana(r.status_recall) }} &nbsp;{{ u.tp }} dari {{ u.tp + u.fn }} terlambat</div>
+    </div>
+    <div class="k1-stat">
+      <div class="label">Precision</div>
+      <div class="nilai">{{ f(u.precision) }}</div>
+      <div class="ket">{{ u.tp }} tepat sasaran, {{ u.fp }} pengingat tidak perlu</div>
+    </div>
+    <div class="k1-stat">
+      <div class="label">Transaksi yang diingatkan</div>
+      <div class="nilai">{{ r.pct_diingatkan|string|replace('.', ',') }}%</div>
+      <div class="ket">Beban kerja petugas pada threshold {{ f(m.threshold) }}</div>
+    </div>
+  </div>
+
+  <div class="k1-grid-2 mb-30">
+    <div class="wg-box">
+      <div class="body-title mb-10">Hasil pada data uji vs target panduan</div>
+      <div class="k1-scroll">
+      <table class="k1-table">
+        <thead><tr><th>Indikator</th><th>Hasil</th><th>Minimal</th><th>Baik</th><th>Sangat baik</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>F1 kelas terlambat</td><td><b>{{ f(u.f1) }}</b></td><td>&ge; 0,50</td><td>&ge; 0,55</td><td>&ge; 0,60</td><td>{{ lencana(r.status_f1) }}</td></tr>
+          <tr><td>Recall kelas terlambat</td><td><b>{{ f(u.recall) }}</b></td><td>&ge; 0,65</td><td>&ge; 0,70</td><td>&ge; 0,75</td><td>{{ lencana(r.status_recall) }}</td></tr>
+          <tr><td>Selisih recall antar-jenis*</td><td><b>{{ f(m.selisih_recall) }}</b></td><td>&le; 0,20</td><td>&le; 0,15</td><td>&le; 0,10</td><td>{{ lencana(r.status_selisih) }}</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <div class="text-tiny mt-10">*Dihitung dari prediksi out-of-fold pada seluruh 1.200 transaksi, threshold dipilih hanya dari data latih. Jumlah uji: {{ u.tp + u.fn + u.fp + u.tn }} transaksi.</div>
+    </div>
+
+    <div class="wg-box">
+      <div class="body-title mb-10">Recall dan FPR per jenis anggota</div>
+      {% for j in m.per_jenis %}
+        <div class="k1-bar"><span class="nama">{{ j.jenis_anggota|capitalize }}</span>
+          <span class="jalur"><span class="isi" style="width:{{ (j.Recall*100)|round(1) }}%"></span></span>
+          <span class="angka">{{ f(j.Recall, 2) }}</span></div>
+      {% endfor %}
+      <div class="text-tiny mb-10">Recall (makin tinggi makin baik)</div>
+      {% for j in m.per_jenis %}
+        <div class="k1-bar"><span class="nama">{{ j.jenis_anggota|capitalize }}</span>
+          <span class="jalur"><span class="isi biru" style="width:{{ (j['FP rate']*100)|round(1) }}%"></span></span>
+          <span class="angka">{{ f(j['FP rate'], 2) }}</span></div>
+      {% endfor %}
+      <div class="text-tiny">FPR: porsi anggota tepat waktu yang tetap diberi pengingat (selisih {{ f(r.selisih_fpr) }})</div>
+    </div>
+  </div>
+
+  <div class="wg-box mb-30">
+    <div class="body-title mb-10">Audit keadilan per jenis anggota</div>
+    <div class="k1-scroll">
+    <table class="k1-table">
+      <thead><tr><th>Jenis anggota</th><th>Jumlah</th><th>Terlambat asli</th><th>Recall</th><th>FPR</th><th>FN</th><th>FP</th></tr></thead>
+      <tbody>
+      {% for j in m.per_jenis %}
+        <tr><td>{{ j.jenis_anggota|capitalize }}</td><td>{{ j.n }}</td><td>{{ j['Aktual telat'] }}</td>
+            <td><b>{{ f(j.Recall) }}</b></td><td><b>{{ f(j['FP rate']) }}</b></td><td>{{ j.FN }}</td><td>{{ j.FP }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    <div class="text-tiny mt-10">Kelompok dosen dan staf kecil (sekitar 34 kasus terlambat masing-masing), sehingga satu kasus menggeser recall sekitar 3 poin persentase.</div>
+  </div>
+
+  <div class="k1-grid-2 mb-30">
+    {% if r.baru %}
+    <div class="wg-box">
+      <div class="body-title mb-10">Anggota baru tanpa riwayat</div>
+      <div class="body-text">Dari <b>{{ r.baru.n }}</b> transaksi anggota baru, <b>{{ r.baru['aktual telat'] }}</b> terlambat. Model menangkap <b>{{ r.baru.TP }}</b> di antaranya (recall {{ f(r.baru.Recall) }}), FPR {{ f(r.baru.FPR) }}.</div>
+      <div class="k1-catatan">Jumlah sampel kecil, jadi prediksi untuk anggota tanpa riwayat kurang pasti. Aplikasi menampilkan peringatan pada kasus ini, dan petugas disarankan memakai pertimbangan sendiri.</div>
+    </div>
+    {% endif %}
+    <div class="wg-box">
+      <div class="body-title mb-10">Mulai bekerja</div>
+      <div class="body-text mb-16">Masukkan data satu transaksi untuk melihat risiko keterlambatan, lalu kirim pengingat bila berisiko.</div>
+      <div class="k1-aksi">
+        <a class="k1-btn" href="{{ url_for('form') }}" style="display:inline-flex;align-items:center;text-decoration:none">Cek risiko transaksi</a>
+        <a class="k1-btn sekunder" href="{{ url_for('halaman_riwayat') }}" style="display:inline-flex;align-items:center;text-decoration:none">Lihat riwayat</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="k1-etika"><b>Batas penggunaan:</b> skor risiko hanya dipakai untuk mengirim pengingat lebih awal. Skor ini <b>tidak boleh</b> dipakai untuk denda otomatis, pemblokiran peminjaman, atau penilaian kedisiplinan anggota.</div>
+{% endif %}
+{% endblock %}

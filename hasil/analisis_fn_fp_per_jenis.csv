@@ -1,0 +1,4 @@
+Jenis Peminjam,n,Aktual telat,TP,FN,FP,TN,Recall,FN rate,FP rate,Precision
+Dosen,144,23,14,9,18,103,0.609,0.391,0.149,0.438
+Mahasiswa,960,330,261,69,176,454,0.791,0.209,0.279,0.597
+Staff,96,19,13,6,15,62,0.684,0.316,0.195,0.464

@@ -7,7 +7,6 @@ Checklist QA digunakan untuk memastikan bahwa pengembangan Sistem Prediksi Keter
 Status pemeriksaan ditentukan berdasarkan bukti yang tersedia di repository dan hasil pengujian program.
 
 Keterangan:
-
 - [x] Sudah diperiksa dan memiliki bukti.
 - [ ] Belum dilakukan atau belum memiliki bukti yang memadai.
 - [~] Sudah dilakukan sebagian, tetapi belum memenuhi seluruh kriteria.
@@ -27,8 +26,7 @@ Keterangan:
 - [x] Kontribusi anggota tim lainnya tercatat melalui commit dan pull request.
 
 Catatan:
-
-Repository telah memiliki dataset bersih sebanyak 1.200 transaksi, kode eksplorasi dan pelatihan model, notebook eksperimen, aplikasi Flask, artefak model, hasil evaluasi, serta dokumentasi QA dan etika.
+Repository sudah memiliki dataset bersih sebanyak 1.200 data, kode eksplorasi, kode eksperimen model, aplikasi Flask, dan dokumentasi QA. Notebook eksperimen belum ditemukan pada pemeriksaan repository.
 
 ## 3. Pemeriksaan Model
 
@@ -93,11 +91,7 @@ Evaluasi dilakukan pada 240 sampel data uji. Model memperoleh Recall sebesar 0,8
 
 ### Hasil Audit Per Jenis Anggota
 
-| Jenis Anggota | Recall |   FPR |  FN |  FP |
-| ------------- | -----: | ----: | --: | --: |
-| Mahasiswa     |  0,859 | 0,601 |  43 | 381 |
-| Dosen         |  0,676 | 0,405 |  11 |  47 |
-| Staf          |  0,735 | 0,579 |   9 |  44 |
+Distribusi awal dataset:
 
 Selisih Recall tertinggi dan terendah adalah 0,183. Nilai tersebut memenuhi target minimum Project Charter sebesar 0,20, tetapi belum mencapai target baik sebesar 0,15.
 

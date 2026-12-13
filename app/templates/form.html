@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+{% block title %}Cek Risiko Transaksi{% endblock %}
+{% block konten %}
+<div class="flex items-center flex-wrap justify-between gap20 mb-30">
+  <h3>Cek Risiko Transaksi</h3>
+  <ul class="breadcrumbs flex items-center flex-wrap justify-start gap10">
+    <li><a href="{{ url_for('home') }}"><div class="text-tiny">Dashboard</div></a></li>
+    <li><i class="icon-chevron-right"></i></li>
+    <li><div class="text-tiny">Cek risiko</div></li>
+  </ul>
+</div>
+
+<div class="k1-grid-2">
+  <div class="wg-box k1-form">
+    <div class="body-title mb-10">Data transaksi peminjaman</div>
+    <div class="k1-contoh">
+      <span class="body-text" style="align-self:center">Isi contoh:</span>
+      <button type="button" class="k1-chip" data-contoh="berisiko">Anggota berisiko</button>
+      <button type="button" class="k1-chip" data-contoh="aman">Anggota tepat waktu</button>
+      <button type="button" class="k1-chip" data-contoh="baru">Anggota baru</button>
+    </div>
+
+    <fieldset>
+      <label class="label" for="id_anggota">ID anggota</label>
+      <input id="id_anggota" type="text" value="A10001" autocomplete="off">
+      <div class="hint">Hanya untuk pencatatan. ID tidak dipakai sebagai fitur model.</div>
+    </fieldset>
+
+    <div class="baris">
+      <fieldset>
+        <label class="label" for="jenis_anggota">Jenis anggota</label>
+        <select id="jenis_anggota" onchange="aturBatas()">
+          <option value="mahasiswa">Mahasiswa</option>
+          <option value="dosen">Dosen</option>
+          <option value="staf">Staf</option>
+        </select>
+      </fieldset>
+      <fieldset>
+        <label class="label" for="kategori_buku">Kategori buku</label>
+        <select id="kategori_buku">
+          <option value="teks">Teks</option>
+          <option value="referensi">Referensi</option>
+          <option value="fiksi">Fiksi</option>
+          <option value="jurnal">Jurnal</option>
+        </select>
+      </fieldset>
+    </div>
+
+    <div class="baris">
+      <fieldset>
+        <label class="label" for="jumlah_buku">Jumlah buku (1-5)</label>
+        <input id="jumlah_buku" type="number" min="1" max="5" value="1">
+      </fieldset>
+      <fieldset>
+        <label class="label" for="batas_hari">Lama pinjam diizinkan (hari)</label>
+        <input id="batas_hari" type="number" min="1" value="7">
+      </fieldset>
+    </div>
+
+    <div class="baris">
+      <fieldset>
+        <label class="label" for="riwayat_pinjam">Jumlah peminjaman sebelumnya</label>
+        <input id="riwayat_pinjam" type="number" min="0" value="0">
+      </fieldset>
+      <fieldset>
+        <label class="label" for="riwayat_telat">Jumlah keterlambatan sebelumnya</label>
+        <input id="riwayat_telat" type="number" min="0" value="0">
+      </fieldset>
+    </div>
+
+    <div class="baris">
+      <fieldset>
+        <label class="label" for="akhir_semester">Menjelang ujian akhir?</label>
+        <select id="akhir_semester">
+          <option value="0">Tidak</option>
+          <option value="1">Ya</option>
+        </select>
+      </fieldset>
+      <fieldset>
+        <label class="label" for="jarak_km">Jarak tempat tinggal ke kampus (km)</label>
+        <input id="jarak_km" type="number" step="0.1" min="0" value="5">
+      </fieldset>
+    </div>
+
+    <div class="k1-aksi">
+      <button class="k1-btn" id="btnCek" type="button" onclick="cekRisiko()">Cek risiko</button>
+      <button class="k1-btn sekunder" id="btnReset" type="button" onclick="resetForm()">Kosongkan hasil</button>
+    </div>
+  </div>
+
+  <div>
+    <div class="wg-box mb-20">
+      <div class="body-title mb-10">Hasil prediksi</div>
+      <div class="k1-hasil kosong" id="hasil">Isi data transaksi di kiri lalu tekan <b>&nbsp;Cek risiko</b>.</div>
+      <div class="k1-aksi">
+        <button class="k1-btn" id="btnPengingat" type="button" onclick="kirimPengingat()" disabled>Kirim pengingat</button>
+      </div>
+      <div class="text-tiny mt-10">Tombol aktif hanya jika transaksi diprediksi berisiko terlambat. Threshold model: <b>{{ ("%.3f"|format(threshold))|replace('.', ',') }}</b>.</div>
+    </div>
+    <div class="k1-etika">Skor risiko hanya untuk mengirim pengingat lebih awal, <b>bukan</b> untuk denda, pemblokiran, atau penilaian kedisiplinan anggota.</div>
+  </div>
+</div>
+{% endblock %}
+
+{% block skrip %}
+<script>
+const THRESHOLD = {{ threshold|tojson }};
+const CONTOH = {
+  berisiko: {id_anggota:"A20001", jenis_anggota:"mahasiswa", kategori_buku:"teks", jumlah_buku:5, batas_hari:7,
+             riwayat_pinjam:10, riwayat_telat:8, akhir_semester:1, jarak_km:5},
+  aman:     {id_anggota:"A20002", jenis_anggota:"dosen", kategori_buku:"referensi", jumlah_buku:1, batas_hari:14,
+             riwayat_pinjam:20, riwayat_telat:0, akhir_semester:0, jarak_km:5},
+  baru:     {id_anggota:"A20003", jenis_anggota:"mahasiswa", kategori_buku:"fiksi", jumlah_buku:2, batas_hari:7,
+             riwayat_pinjam:0, riwayat_telat:0, akhir_semester:0, jarak_km:5}
+};
+const ambil = id => document.getElementById(id).value;
+
+function aturBatas() {
+  document.getElementById("batas_hari").value = (ambil("jenis_anggota") === "mahasiswa") ? 7 : 14;
+}
+document.querySelectorAll("[data-contoh]").forEach(b => b.addEventListener("click", () => {
+  const c = CONTOH[b.dataset.contoh];
+  Object.keys(c).forEach(k => document.getElementById(k).value = c[k]);
+  resetForm();
+}));
+
+function resetForm() {
+  const el = document.getElementById("hasil");
+  el.className = "k1-hasil kosong";
+  el.innerHTML = "Isi data transaksi di kiri lalu tekan <b>&nbsp;Cek risiko</b>.";
+  document.getElementById("btnPengingat").disabled = true;
+}
+
+function tampil(kelas, judul, persen, catatan) {
+  const el = document.getElementById("hasil");
+  el.className = "k1-hasil " + kelas;
+  el.replaceChildren();
+  const h = document.createElement("h4"); h.textContent = judul; el.appendChild(h);
+  if (persen !== null) {
+    const p = document.createElement("div");
+    p.className = "body-text"; p.textContent = "Probabilitas terlambat: " + persen.toFixed(1).replace(".", ",") + "%";
+    el.appendChild(p);
+    const meter = document.createElement("div"); meter.className = "k1-meter";
+    const isi = document.createElement("div"); isi.className = "isi"; isi.style.width = Math.min(persen, 100) + "%";
+    const garis = document.createElement("div"); garis.className = "garis"; garis.style.left = (THRESHOLD * 100) + "%";
+    meter.append(isi, garis); el.appendChild(meter);
+    const skala = document.createElement("div"); skala.className = "k1-skala";
+    skala.innerHTML = "<span>0%</span><span>garis hitam = threshold</span><span>100%</span>"; el.appendChild(skala);
+  }
+  if (catatan) {
+    const c = document.createElement("div"); c.className = "k1-catatan"; c.textContent = catatan; el.appendChild(c);
+  }
+}
+
+async function cekRisiko() {
+  const btnP = document.getElementById("btnPengingat"); btnP.disabled = true;
+  const payload = {
+    id_anggota: ambil("id_anggota").trim(),
+    jenis_anggota: ambil("jenis_anggota"),
+    kategori_buku: ambil("kategori_buku"),
+    jumlah_buku: Number(ambil("jumlah_buku")),
+    batas_hari: Number(ambil("batas_hari")),
+    riwayat_pinjam: Number(ambil("riwayat_pinjam")),
+    riwayat_telat: Number(ambil("riwayat_telat")),
+    akhir_semester: Number(ambil("akhir_semester")),
+    jarak_km: Number(ambil("jarak_km"))
+  };
+  try {
+    const res = await fetch("/predict", {method: "POST", headers: {"Content-Type": "application/json"},
+                                         body: JSON.stringify(payload)});
+    const data = await res.json();
+    if (!res.ok) {
+      tampil("galat", "Input tidak valid", null, (data.detail || [data.error]).join(" | "));
+      return;
+    }
+    const persen = data.probabilitas_terlambat * 100;
+    if (data.terlambat === 1) {
+      tampil("berisiko", "Berisiko terlambat", persen, data.peringatan || "");
+      btnP.disabled = false;
+    } else {
+      tampil("aman", "Tidak berisiko terlambat", persen, data.peringatan || "");
+    }
+  } catch (e) {
+    tampil("galat", "Tidak bisa menghubungi server", null, "Pastikan Flask masih berjalan.");
+  }
+}
+
+function kirimPengingat() {
+  toast("Pengingat (simulasi) dikirim ke anggota " + ambil("id_anggota").trim() + ".");
+  document.getElementById("btnPengingat").disabled = true;
+}
+</script>
+{% endblock %}

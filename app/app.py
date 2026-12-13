@@ -1,11 +1,21 @@
-from datetime import datetime
-from flask import Flask, jsonify, request, render_template
+import json
 import sqlite3
+import sys
+from datetime import datetime
+from pathlib import Path
+
+from flask import Flask, jsonify, request, render_template
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "src"))      # supaya modul `fitur` ditemukan saat joblib.load
+from fitur import muat_model, prediksi     # noqa: E402
 
 app = Flask(__name__)
 
 DB_NAME = "database_buku.db"
-THRESHOLD = 0.5
+PAKET = muat_model(str(ROOT / "app" / "model_terlambat.joblib"))
+THRESHOLD = PAKET["threshold"]
+PATH_METRIK = ROOT / "hasil" / "metrik_final.json"
 JENIS_VALID = {"mahasiswa", "dosen", "staf"}
 KATEGORI_DIKENAL = {"teks", "referensi", "fiksi", "jurnal"}
 FITUR_WAJIB = [
@@ -84,25 +94,59 @@ def validasi(data):
     return errors
 
 
-def model_tiruan(d):
-    """Pengganti sementara. Nanti diganti model .joblib asli."""
-    if d["riwayat_pinjam"] > 0:
-        rasio = d["riwayat_telat"] / d["riwayat_pinjam"]
-    else:
-        rasio = 0.2  # anggota baru: tidak ada pembagian nol
-    p = (0.10 + 0.45 * rasio + 0.06 * (d["jumlah_buku"] - 1)
-         + 0.20 * d["akhir_semester"])
-    return min(p, 0.95)
+def muat_metrik():
+    """Membaca hasil/metrik_final.json (sumber angka tunggal) untuk halaman dashboard."""
+    try:
+        return json.loads(PATH_METRIK.read_text(encoding="utf8"))
+    except (OSError, ValueError):
+        return None
+
+
+def tingkat(nilai, batas, lebih_besar_lebih_baik=True):
+    """batas = (minimal, baik, sangat_baik) sesuai tabel target di panduan."""
+    ok = (lambda n, b: n >= b) if lebih_besar_lebih_baik else (lambda n, b: n <= b)
+    if ok(nilai, batas[2]):
+        return "Sangat baik"
+    if ok(nilai, batas[1]):
+        return "Baik"
+    if ok(nilai, batas[0]):
+        return "Minimal"
+    return "Belum memenuhi"
 
 
 @app.route("/")
 def home():
-    return "Halo, Aplikasi Prediksi Keterlambatan Buku Siap! Buka /form untuk form petugas."
+    m = muat_metrik()
+    ringkas = None
+    if m:
+        u = m["uji_akhir"]
+        total = u["tp"] + u["fn"] + u["fp"] + u["tn"]
+        rec = [j["Recall"] for j in m["per_jenis"]]
+        fpr = [j["FP rate"] for j in m["per_jenis"]]
+        ringkas = {
+            "pct_diingatkan": round(100 * (u["tp"] + u["fp"]) / total, 1),
+            "selisih_fpr": round(max(fpr) - min(fpr), 3),
+            "status_f1": tingkat(u["f1"], (0.50, 0.55, 0.60)),
+            "status_recall": tingkat(u["recall"], (0.65, 0.70, 0.75)),
+            "status_selisih": tingkat(m["selisih_recall"], (0.20, 0.15, 0.10), False),
+            "baru": next((x for x in m["anggota_baru"] if x["kelompok"].startswith("anggota baru")), None),
+        }
+    return render_template("dashboard.html", m=m, r=ringkas, halaman="dashboard")
 
 
 @app.route("/form")
 def form():
-    return render_template("form.html")
+    return render_template("form.html", threshold=THRESHOLD, halaman="form")
+
+
+@app.route("/halaman/riwayat")
+def halaman_riwayat():
+    return render_template("riwayat.html", halaman="riwayat")
+
+
+@app.route("/tentang")
+def tentang():
+    return render_template("tentang.html", m=muat_metrik(), threshold=THRESHOLD, halaman="tentang")
 
 
 @app.route("/predict", methods=["POST"])
@@ -116,8 +160,10 @@ def predict():
         return jsonify({"error": "Input tidak valid", "detail": errors}), 400
 
     kategori_dikenal = data["kategori_buku"] in KATEGORI_DIKENAL
-    probabilitas = round(model_tiruan(data), 3)
-    terlambat = 1 if probabilitas >= THRESHOLD else 0
+    proba, label = prediksi(PAKET, {k: data[k] for k in PAKET["fitur_masuk"]})
+    probabilitas = round(float(proba[0]), 3)
+    terlambat = int(label[0])
+    anggota_baru = data["riwayat_pinjam"] == 0
     waktu = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
     try:
@@ -143,10 +189,18 @@ def predict():
         "terlambat": terlambat,
         "label": "Terlambat" if terlambat else "Tidak terlambat",
         "kategori_dikenal": kategori_dikenal,
+        "anggota_baru": anggota_baru,
+        "threshold": round(THRESHOLD, 3),
         "waktu_prediksi": waktu,
     }
+    peringatan = []
     if not kategori_dikenal:
-        hasil["peringatan"] = "Kategori buku baru, tidak dikenal model."
+        peringatan.append("Kategori buku baru, tidak dikenal model.")
+    if anggota_baru:
+        peringatan.append("Anggota baru tanpa riwayat: prediksi memakai nilai default "
+                          "rasio_telat dan kurang pasti.")
+    if peringatan:
+        hasil["peringatan"] = " ".join(peringatan)
     return jsonify(hasil), 200
 
 
