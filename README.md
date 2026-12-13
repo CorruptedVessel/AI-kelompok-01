@@ -13,8 +13,8 @@ Sistem memprediksi **transaksi peminjaman yang berisiko terlambat dikembalikan**
 
 | Peran | Nama | Akun GitHub |
 |---|---|---|
-| Ketua / PM | (isi nama) | (isi akun) |
-| Data Engineer | (isi nama) | (isi akun) |
+| Ketua / PM | Muhammad Harish Gautama | CorruptedVessel |
+| Data Engineer | Husnul Zidan | (isi akun) |
 | Model Engineer | (isi nama) | (isi akun) |
 | App / Integration Engineer | (isi nama) | (isi akun) |
 | QA & Ethics Officer | (isi nama) | (isi akun) |
