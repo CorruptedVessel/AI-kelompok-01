@@ -15,7 +15,7 @@ Sistem memprediksi **transaksi peminjaman yang berisiko terlambat dikembalikan**
 |---|---|---|
 | Ketua / PM | Muhammad Harish Gautama | CorruptedVessel |
 | Data Engineer | Husnul Zidan | husnulzidan |
-| Model Engineer |  Jefri Badriyanto Saputra / Arif Fadillah | ilahh / ShoyoJee |
+| Model Engineer |  Jefri Badriyanto Saputra / Arif Fadillah | ShoyoJee / ilahh |
 | App / Integration Engineer | Harya Elvina | haryaelvina-boop |
 | QA & Ethics Officer | Salwa Rachelia | salwarachelia |
 
