@@ -137,19 +137,86 @@ Performa pada anggota baru lebih rendah dibandingkan keseluruhan data. Kondisi i
 
 ## 5. Pemeriksaan Aplikasi
 
-- [x] Prediksi anggota dengan risiko keterlambatan tinggi berhasil diuji menggunakan fungsi model tiruan.
-- [x] Prediksi anggota dengan risiko keterlambatan rendah berhasil diuji menggunakan fungsi model tiruan.
-- [x] Sistem menangani anggota baru tanpa kesalahan perhitungan pada pengujian sebelumnya.
-- [x] Sistem menolak masukan tidak valid dengan HTTP 400 pada pengujian sebelumnya.
-- [x] Sistem menerima kategori buku baru dan memberikan peringatan pada pengujian sebelumnya.
-- [x] Riwayat lima permintaan pengujian berhasil disimpan dan ditampilkan melalui endpoint `/riwayat`.
-- [ ] Integrasi artefak model final ke endpoint `/predict`.
-- [ ] Pengujian ulang enam skenario API menggunakan model Machine Learning final.
-- [ ] Verifikasi prediksi API terhadap hasil prediksi langsung dari model final.
+### Hasil Pengujian API
+
+Pengujian dilakukan menggunakan aplikasi Flask yang dijalankan secara lokal pada `http://127.0.0.1:5000`. Pengujian menggunakan enam skenario yang tersedia pada `app/test_api.py`.
+
+| No. | Skenario | HTTP Status | Hasil |
+|---|---|---:|---|
+| 1 | Anggota berisiko | 200 | Terlambat |
+| 2 | Anggota tepat waktu | 200 | Tidak terlambat |
+| 3 | Anggota baru | 200 | Terlambat |
+| 4a | Jumlah buku negatif | 400 | Input ditolak |
+| 4b | Jenis anggota kosong | 400 | Input ditolak |
+| 5 | Kategori buku baru | 200 | Prediksi disertai peringatan |
 
 Catatan:
 
-Enam skenario pengujian API sebelumnya berhasil secara teknis, tetapi masih menggunakan fungsi `model_tiruan`. Berdasarkan pemeriksaan `app/app.py` pada `origin/main`, endpoint `/predict` masih memanggil `model_tiruan(data)`. Dengan demikian, integrasi model final belum dapat dinyatakan selesai.
+Seluruh enam skenario berhasil memberikan respons sesuai perilaku yang diprogramkan. Empat skenario menghasilkan respons HTTP 200 dan dua skenario validasi menghasilkan HTTP 400.
+
+Namun, pengujian tersebut masih menggunakan fungsi `model_tiruan()` dan belum membuktikan penggunaan artefak Machine Learning final.
+
+### Pengujian Penyimpanan Riwayat
+
+- [x] Endpoint `/riwayat` dapat diakses.
+- [x] Empat prediksi valid berhasil disimpan ke database.
+- [x] Data riwayat berhasil ditampilkan dalam format JSON.
+- [x] Data ditampilkan berdasarkan urutan ID terbaru.
+- [x] Kategori buku yang tidak dikenal tetap diberi penanda.
+
+Hasil pemeriksaan endpoint `/riwayat` menunjukkan empat data berhasil tersimpan dan ditampilkan. Dua permintaan dengan input tidak valid tidak menghasilkan data riwayat baru.
+
+### Pemeriksaan Antarmuka Pengguna
+
+- [x] Halaman `/form` berhasil dibuka melalui browser.
+- [x] Formulir input anggota dan peminjaman tersedia.
+- [~] Tampilan antarmuka masih sederhana dan memerlukan pengembangan.
+- [ ] Pengujian interaksi tombol prediksi melalui browser.
+- [ ] Pengujian interaksi tombol pengingat melalui browser.
+
+Catatan:
+
+Halaman aplikasi telah berhasil ditampilkan, tetapi desain antarmuka masih menggunakan tata letak formulir sederhana. Perbaikan yang disarankan meliputi pengelompokan formulir, peningkatan tampilan tombol, penyajian hasil prediksi dalam bentuk kartu, dan penambahan tampilan riwayat.
+
+Tombol pengingat pada kode antarmuka masih berupa simulasi menggunakan pesan `alert`, sehingga belum dapat dianggap sebagai fitur pengiriman pengingat yang sebenarnya.
+
+### Status Integrasi Model
+
+- [x] Artefak model final tersedia di `app/model_terlambat.joblib`.
+- [x] Metadata model final berhasil diperiksa.
+- [ ] Model final digunakan oleh endpoint `/predict`.
+- [ ] Pengujian ulang API menggunakan model final.
+- [ ] Perbandingan hasil prediksi API dengan prediksi langsung model final.
+
+Catatan:
+
+Berdasarkan pemeriksaan `app/app.py`, endpoint `/predict` masih menggunakan fungsi `model_tiruan(data)`. Model final belum diintegrasikan ke aplikasi Flask. Oleh karena itu, hasil pengujian API hanya membuktikan fungsi aplikasi sementara, bukan performa model Machine Learning final.
+
+### Pemeriksaan Kompatibilitas Dependensi
+
+Hasil pemeriksaan lingkungan pengujian:
+
+| Komponen | Versi |
+|---|---|
+| Python | 3.14.7 |
+| scikit-learn lingkungan | 1.9.1 |
+| scikit-learn pada artefak model | 1.10.0 |
+| pandas | 3.1.1 |
+| numpy | 2.5.4 |
+| Flask | 3.1.3 |
+| joblib | 1.6.0 |
+
+Catatan:
+
+Artefak model berhasil dimuat setelah direktori `src` ditambahkan ke `PYTHONPATH`. Namun, muncul peringatan ketidaksesuaian versi scikit-learn antara lingkungan pengujian dan versi yang digunakan saat artefak dibuat. Kompatibilitas prediksi masih perlu diverifikasi menggunakan dependensi yang konsisten.
+
+File `requirements.txt` juga belum menetapkan versi spesifik setiap dependensi.
+
+### Kesimpulan Pemeriksaan Aplikasi
+
+Secara teknis, aplikasi Flask dapat dijalankan, menerima permintaan prediksi, melakukan validasi input, menyimpan hasil ke SQLite, dan menampilkan riwayat prediksi. Halaman formulir juga berhasil dibuka melalui browser.
+
+Namun, masih terdapat pekerjaan yang perlu diselesaikan, yaitu integrasi model final, verifikasi kompatibilitas dependensi, pengujian interaksi antarmuka, dan pengembangan fitur pengingat yang saat ini masih berupa simulasi.
 
 ## 6. Konsistensi Dokumen
 
@@ -169,12 +236,19 @@ Enam skenario pengujian API sebelumnya berhasil secara teknis, tetapi masih meng
 
 ## 7. Kesimpulan Pemeriksaan QA
 
-Berdasarkan pemeriksaan repository, pengembangan model telah mencapai tahap evaluasi akhir. Empat kandidat model telah dibandingkan menggunakan 5-fold Cross Validation dan Logistic Regression dipilih sebagai model final dengan parameter C = 0,01 dan threshold 0,411.
+Berdasarkan pemeriksaan repository, evaluasi model, audit fairness, dan pengujian aplikasi, proyek telah memiliki komponen utama untuk sistem prediksi keterlambatan pengembalian buku. Repository menyediakan dataset, kode pemrosesan, beberapa kandidat model, artefak model, hasil evaluasi, serta dokumentasi QA dan etika.
 
-Pada pengujian akhir, model memperoleh Accuracy 0,588, Precision 0,419, Recall 0,827, F1-score 0,556, dan ROC-AUC 0,721. Hasil ini menunjukkan kemampuan mendeteksi keterlambatan yang cukup tinggi, tetapi jumlah False Positive masih perlu diperhatikan.
+Hasil evaluasi menunjukkan bahwa Logistic Regression dipilih sebagai model final dengan threshold 0,411. Pada data pengujian, model memperoleh accuracy 0,588, precision 0,419, recall 0,827, F1-score 0,556, dan ROC-AUC 0,721. Hasil audit fairness juga menunjukkan adanya perbedaan recall antarkelompok anggota yang perlu menjadi perhatian dalam penggunaan model.
 
-Audit fairness telah menyediakan hasil berdasarkan jenis anggota dan kategori buku. Pengujian fitur `jarak_km` juga telah dilakukan. Hasil menunjukkan adanya perbedaan performa antarkelompok dan peningkatan False Positive Rate ketika fitur jarak digunakan. Hasil tersebut perlu ditinjau dengan mempertimbangkan konsistensi protokol evaluasi.
+Pengujian aplikasi Flask menunjukkan bahwa endpoint prediksi dapat menerima permintaan, melakukan validasi input, dan menyimpan empat prediksi valid ke database. Endpoint riwayat juga dapat menampilkan data yang tersimpan. Namun, pengujian API masih menggunakan fungsi `model_tiruan()`, sehingga belum membuktikan bahwa model Machine Learning final telah terintegrasi dengan aplikasi.
 
-Pengujian API sebelumnya berhasil pada enam skenario, tetapi masih menggunakan fungsi `model_tiruan`. Pemeriksaan kode menunjukkan bahwa model Machine Learning final belum terintegrasi dengan endpoint Flask.
+Beberapa hal yang masih perlu ditindaklanjuti sebelum aplikasi dinyatakan siap digunakan secara penuh adalah:
 
-Dengan demikian, status QA keseluruhan adalah **SELESAI SEBAGIAN**. Pekerjaan yang masih perlu diselesaikan meliputi integrasi model final ke Flask, pengujian ulang API dengan model asli, pembaruan model card dan audit fairness, serta verifikasi konsistensi laporan akhir.
+1. Mengintegrasikan artefak model final ke endpoint `/predict`.
+2. Melakukan pengujian ulang API menggunakan model final.
+3. Menyamakan versi dependensi dengan lingkungan saat model dibuat.
+4. Menguji interaksi tombol pada antarmuka melalui browser.
+5. Mengembangkan fitur pengingat yang saat ini masih berupa simulasi.
+6. Memantau perbedaan performa model pada kelompok anggota yang berbeda.
+
+Dengan demikian, proyek telah menunjukkan kemajuan pada sisi pengembangan model, dokumentasi, dan fungsi dasar aplikasi. Akan tetapi, integrasi model final dan beberapa pengujian lanjutan masih diperlukan sebelum sistem dapat dinyatakan siap digunakan secara operasional.
