@@ -19,6 +19,9 @@ Sistem memprediksi **transaksi peminjaman yang berisiko terlambat dikembalikan**
 | App / Integration Engineer | Harya Elvina | haryaelvina-boop |
 | QA & Ethics Officer | Salwa Rachelia | salwarachelia |
 
+## Video Demo
+https://drive.google.com/drive/folders/1mgKLzmFovzu6d3WOnF7FYzcRsmqfNnHf?usp=sharing
+
 ## Hasil utama (data uji, 240 transaksi, dipakai satu kali)
 
 | Indikator | Hasil | Target panduan |
