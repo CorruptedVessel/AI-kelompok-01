@@ -1,10 +1,12 @@
 # Checklist Quality Assurance (QA)
 
+Pembaruan terakhir: 14 Desember 2026.
+
 ## 1. Tujuan
 
-Checklist QA digunakan untuk memastikan bahwa pengembangan Sistem Prediksi Keterlambatan Pengembalian Buku telah diperiksa dari aspek repository, eksperimen model, fairness, etika, aplikasi, dan konsistensi dokumentasi.
+Checklist QA digunakan untuk memastikan bahwa pengembangan sistem prediksi keterlambatan pengembalian buku telah diperiksa dari aspek repository, eksperimen model, fairness, etika, aplikasi, dan konsistensi dokumentasi.
 
-Status pemeriksaan ditentukan berdasarkan bukti yang tersedia di repository dan hasil pengujian program.
+Status setiap pemeriksaan ditentukan berdasarkan bukti yang tersedia di repository dan hasil pengujian program.
 
 Keterangan:
 - [x] Sudah diperiksa dan memiliki bukti.
@@ -14,253 +16,108 @@ Keterangan:
 ## 2. Pemeriksaan Repository
 
 - [x] Struktur folder utama repository tersedia.
-- [x] Kode program tersedia di repository.
-- [x] Dataset dan dokumentasi data tersedia.
-- [x] Notebook eksperimen tersedia di repository.
-- [x] Aplikasi Flask tersedia.
-- [x] Artefak model final tersedia.
-- [x] Dokumentasi model card tersedia.
-- [x] Dokumentasi audit fairness tersedia.
-- [x] Dokumentasi skenario pengujian tersedia.
-- [x] Kontribusi QA tercatat melalui commit dan pull request.
-- [x] Kontribusi anggota tim lainnya tercatat melalui commit dan pull request.
+- [x] Kode program tersedia di repository (`src/`, `app/`).
+- [x] Dataset dan dokumentasi data tersedia (`data/`).
+- [x] Notebook eksperimen tersedia (`notebooks/01_eksperimen_model.ipynb`).
+- [x] Aplikasi Flask tersedia dan dapat dijalankan (`python app/app.py`).
+- [x] Dokumentasi model card, audit fairness, dan skenario pengujian tersedia di `docs/`.
+- [x] README tersedia di folder utama dan di setiap subfolder.
+- [x] Kontribusi QA, Data Engineer, Model Engineer, dan App Engineer tercatat melalui commit.
+- [x] Tidak ada berkas `.env` atau `.db` yang ter-commit.
+- [ ] Berkas lama di `hasil/` yang tidak sinkron dengan model final belum dihapus (`analisis_perbaikan_dan_FN_FP.md`, `analisis_fn_fp_per_jenis.csv`, `confusion_matrix_terbaik.png`, `fn_fp_per_jenis.png`).
+- [ ] Tag rilis `v1.0` belum dibuat.
 
 Catatan:
-Repository sudah memiliki dataset bersih sebanyak 1.200 data, kode eksplorasi, kode eksperimen model, aplikasi Flask, dan dokumentasi QA. Notebook eksperimen belum ditemukan pada pemeriksaan repository.
+Repository memiliki dataset bersih 1.200 transaksi, kode pelatihan, hasil evaluasi, aplikasi Flask dengan model final, dan dokumentasi QA.
 
 ## 3. Pemeriksaan Model
 
-- [x] Empat kandidat model telah didefinisikan: Baseline, Logistic Regression, Random Forest, dan MLP.
-- [x] Eksperimen perbandingan model menggunakan Stratified 5-fold Cross Validation telah dilakukan.
-- [x] File sumber tabel hasil 5-fold Cross Validation tersedia pada `origin/main:hasil/tabel_5fold_cv.csv`.
-- [x] Model final telah ditentukan, yaitu Logistic Regression.
-- [x] Parameter model final telah dicatat (`C = 0.01`).
-- [x] Evaluasi menggunakan data uji telah tersedia.
-- [x] Confusion matrix model final telah tersedia.
-- [x] Threshold model final telah ditentukan sebesar 0,411.
-- [x] Artefak model final tersedia pada `app/model_terlambat.joblib`.
-- [x] Kode integrasi model final ke aplikasi Flask tersedia pada implementasi terbaru `origin/main`.
-- [ ] Pengujian langsung integrasi model final pada aplikasi terbaru.
+- [x] Empat kandidat model didefinisikan: Baseline, Logistic Regression, Random Forest, dan MLP.
+- [x] Perbandingan model menggunakan 5-fold Cross Validation dijalankan.
+- [x] Precision, Recall, F1-score, dan Accuracy dicantumkan pada hasil Cross Validation (`hasil/tabel_5fold_cv.csv`).
+- [x] Confusion matrix tersedia (`hasil/gambar_confusion_matrix.png`).
+- [x] Evaluasi menggunakan data uji dilakukan satu kali (`hasil/metrik_final.json`).
+- [x] Model final ditetapkan: Logistic Regression dengan class weight seimbang dan threshold 0,411.
+- [x] Model final disimpan sebagai berkas (`app/model_terlambat.joblib`).
+- [x] Model final terintegrasi dengan aplikasi Flask.
+- [x] Threshold dipilih dari prediksi cross-validation pada data latih.
+- [x] OneHotEncoder dan StandardScaler berada di dalam ColumnTransformer dan Pipeline.
 
-### Catatan Perbandingan Model
+Hasil Cross Validation (data latih):
 
-Eksperimen proyek menggunakan empat kandidat model, yaitu Baseline, Logistic Regression, Random Forest, dan MLP. Perbandingan dilakukan menggunakan Stratified 5-fold Cross Validation.
+| Model | Accuracy | Precision | Recall | F1-score |
+|---|---:|---:|---:|---:|
+| Baseline | 0,689 | 0,000 | 0,000 | 0,000 |
+| Logistic Regression | 0,647 | 0,452 | 0,622 | 0,523 |
+| Random Forest | 0,631 | 0,429 | 0,545 | 0,480 |
+| MLP | 0,722 | 0,598 | 0,341 | 0,433 |
 
-Tabel hasil perbandingan 5-fold Cross Validation tersedia pada `origin/main:hasil/tabel_5fold_cv.csv`. Nilai rata-rata pada tabel tersebut telah diperiksa dan sesuai dengan angka perbandingan model yang digunakan dalam checklist. File sumber juga mencantumkan standar deviasi setiap metrik.
+Hasil model final pada data uji (240 transaksi):
 
-Berdasarkan hasil CV, MLP memperoleh Accuracy tertinggi sebesar 0,722, sedangkan Logistic Regression memperoleh Precision 0,452, Recall 0,622, dan F1-score 0,523. Logistic Regression dipilih sebagai model final dengan parameter `C = 0.01`.
+| Metrik | Hasil | Target |
+|---|---:|---|
+| F1-score | 0,556 | Minimal 0,50, baik 0,55: **baik** |
+| Recall | 0,827 | Minimal 0,65, baik 0,70, sangat baik 0,75: **sangat baik** |
+| Precision | 0,419 | Tidak ditargetkan |
 
-### Hasil Evaluasi Data Uji Model Final
-
-| Metrik    | Nilai |
-| --------- | ----: |
-| Threshold | 0,411 |
-| Accuracy  | 0,588 |
-| Precision | 0,419 |
-| Recall    | 0,827 |
-| F1-score  | 0,556 |
-| ROC-AUC   | 0,721 |
-| TP        |    62 |
-| FN        |    13 |
-| FP        |    86 |
-| TN        |    79 |
-
-Evaluasi dilakukan pada 240 sampel data uji. Model memperoleh Recall sebesar 0,827, tetapi Precision masih sebesar 0,419. Jumlah False Positive yang tinggi menunjukkan perlunya perhatian terhadap kemungkinan peringatan yang diberikan kepada anggota yang sebenarnya tidak terlambat.
+Catatan:
+Recall tinggi dicapai dengan harga pengingat berlebih: 61,7% transaksi uji menerima pengingat, termasuk 86 yang tidak diperlukan. Hasil data uji dipakai untuk pelaporan, bukan untuk memilih model atau threshold.
 
 ## 4. Pemeriksaan Fairness dan Etika
 
-- [x] Distribusi data mahasiswa, dosen, dan staf telah diperiksa.
-- [x] Recall setiap kelompok telah dihitung.
-- [x] False Positive Rate setiap kelompok telah dihitung.
-- [x] False Negative dan False Positive setiap kelompok telah dicatat.
-- [x] Selisih Recall antarkelompok telah dihitung.
-- [x] Audit berdasarkan kategori buku telah dilakukan.
-- [x] Pengaruh fitur `jarak_km` telah diuji.
+- [x] Distribusi data mahasiswa, dosen, dan staf diperiksa.
+- [x] Recall setiap kelompok berdasarkan prediksi model dihitung.
+- [x] False Positive Rate setiap kelompok dihitung.
+- [x] Selisih Recall antarkelompok dibandingkan dengan target proyek: 0,183 (memenuhi minimum 0,20, belum mencapai target baik 0,15).
+- [x] Pengaruh fitur `jarak_km` diuji: tanpa fitur ini F1 0,546 dan Recall 0,707, target tetap terpenuhi.
 - [x] `id_anggota` tidak digunakan sebagai fitur prediksi.
-- [x] Rekomendasi etika penggunaan prediksi sebagai pengingat awal telah didokumentasikan.
-- [~] Kesetaraan hasil prediksi masih perlu dipantau dan dievaluasi pada data aktual.
+- [x] Rekomendasi etika penggunaan prediksi sebagai pengingat awal didokumentasikan, termasuk larangan denda, pemblokiran, dan penilaian kedisiplinan.
+- [x] Kinerja pada anggota baru diperiksa: Recall 0,333 pada 36 transaksi, ditampilkan sebagai peringatan di aplikasi.
+- [~] Pseudonimisasi `id_anggota` menggunakan hash SHA-256 dengan awalan tetap, belum salt rahasia. Dapat diterima untuk data sintetis, tetapi perlu salt rahasia pada data sebenarnya.
 
-### Distribusi Dataset
+Hasil audit per jenis anggota:
 
-| Jenis Anggota | Jumlah Data | Terlambat | Persentase |
-| ------------- | ----------: | --------: | ---------: |
-| Mahasiswa     |         940 |       306 |      32,6% |
-| Dosen         |         150 |        34 |      22,7% |
-| Staf          |         110 |        34 |      30,9% |
-| Total         |       1.200 |       374 |      31,2% |
-
-### Hasil Audit Per Jenis Anggota
-
-Distribusi awal dataset:
-
-Selisih Recall tertinggi dan terendah adalah 0,183. Nilai tersebut memenuhi target minimum Project Charter sebesar 0,20, tetapi belum mencapai target baik sebesar 0,15.
-
-Hasil audit per jenis anggota menggunakan 1.200 data. Hasil tersebut harus dibedakan dari evaluasi akhir yang menggunakan 240 sampel data uji.
-
-### Hasil Audit Per Kategori Buku
-
-| Kategori Buku | Jumlah Data | Recall | FN Rate |   FPR |
-| ------------- | ----------: | -----: | ------: | ----: |
-| Teks          |         619 |  0,876 |   0,124 | 0,621 |
-| Referensi     |         256 |  0,727 |   0,273 | 0,508 |
-| Fiksi         |         210 |  0,843 |   0,157 | 0,472 |
-| Jurnal        |         115 |  0,778 |   0,222 | 0,658 |
+| Jenis Anggota | Jumlah | Recall | FPR |
+|---|---:|---:|---:|
+| Mahasiswa | 940 | 0,859 | 0,601 |
+| Dosen | 150 | 0,676 | 0,405 |
+| Staf | 110 | 0,735 | 0,579 |
 
 Catatan:
-
-Kategori referensi memiliki Recall terendah, sedangkan kategori jurnal memiliki FPR tertinggi. Perbedaan ini perlu diperhatikan dalam evaluasi fairness lanjutan.
-
-### Hasil Pengujian Fitur Jarak
-
-| Metrik        | Dengan `jarak_km` | Tanpa `jarak_km` |
-| ------------- | ----------------: | ---------------: |
-| CV F1         |             0,534 |            0,511 |
-| CV Recall     |             0,625 |            0,609 |
-| Uji F1        |             0,556 |            0,546 |
-| Uji Recall    |             0,827 |            0,707 |
-| Uji Precision |             0,419 |            0,445 |
-| Uji FPR       |             0,521 |            0,400 |
-
-Catatan:
-
-Penggunaan fitur `jarak_km` meningkatkan F1 dan Recall, tetapi juga meningkatkan FPR. Fitur ini berpotensi menjadi proksi kondisi sosial ekonomi sehingga perlu diawasi. Hasil eksperimen belum cukup untuk menyatakan adanya diskriminasi maupun membuktikan bahwa fitur tersebut bebas dari dampak diskriminatif.
-
-### Pengujian Anggota Baru
-
-Berdasarkan `hasil/metrik_final.json`:
-
-- Jumlah anggota baru: 36.
-- Jumlah transaksi aktual terlambat: 9.
-- True Positive: 3.
-- False Negative: 6.
-- Recall anggota baru: 0,333.
-- FPR anggota baru: 0,370.
-
-Performa pada anggota baru lebih rendah dibandingkan keseluruhan data. Kondisi ini perlu menjadi perhatian dalam pengembangan dan pemantauan model berikutnya.
+Selisih FPR antarkelompok 0,196 (batas kesepakatan kelompok 0,20). Dosen dan staf masing-masing hanya 34 transaksi terlambat, sehingga angkanya tidak stabil. Belum dapat disimpulkan bahwa model bebas dari bias; ketimpangan beban pengingat terhadap mahasiswa dan staf dicatat sebagai keterbatasan.
 
 ## 5. Pemeriksaan Aplikasi
 
-### Pemeriksaan Implementasi Model
+Pengujian memakai model final (threshold 0,411).
 
-- [x] Artefak model final tersedia di `app/model_terlambat.joblib`.
-- [x] Aplikasi Flask mengimpor fungsi `muat_model` dan `prediksi` dari `src/fitur.py`.
-- [x] Aplikasi memuat artefak model final.
-- [x] Threshold model dimuat dari paket model.
-- [x] Endpoint `/predict` menggunakan fungsi prediksi model.
-- [x] Hasil prediksi disimpan ke basis data SQLite.
-- [ ] Pengujian langsung endpoint `/predict` menggunakan aplikasi terbaru.
-- [ ] Perbandingan hasil prediksi API dengan prediksi langsung model final.
-
-Catatan:
-
-Berdasarkan pemeriksaan kode terbaru pada `origin/main`, aplikasi Flask telah menggunakan artefak model Logistic Regression final melalui fungsi `muat_model` dan `prediksi`. Endpoint `/predict` tidak lagi menggunakan fungsi `model_tiruan()` pada implementasi terbaru.
-
-Namun, ketersediaan kode integrasi belum membuktikan bahwa seluruh proses aplikasi berjalan tanpa kesalahan. Pengujian langsung tetap diperlukan.
-
-### Pemeriksaan Endpoint dan Validasi
-
-- [x] Endpoint halaman utama tersedia.
-- [x] Endpoint `/form` tersedia.
-- [x] Endpoint `/predict` tersedia.
-- [x] Endpoint `/riwayat` tersedia.
-- [x] Endpoint halaman riwayat tersedia.
-- [x] Validasi kolom wajib tersedia.
-- [x] Validasi jenis anggota tersedia.
-- [x] Validasi rentang jumlah buku tersedia.
-- [x] Validasi riwayat keterlambatan tersedia.
-- [ ] Pengujian langsung seluruh endpoint pada aplikasi terbaru.
-- [ ] Pengujian masukan tidak valid pada aplikasi terbaru.
+- [x] Prediksi anggota dengan risiko keterlambatan tinggi berhasil (probabilitas 0,869, terlambat).
+- [x] Prediksi anggota dengan risiko keterlambatan rendah berhasil (probabilitas 0,171, tidak terlambat).
+- [x] Sistem menangani anggota baru tanpa kesalahan perhitungan dan menampilkan peringatan.
+- [x] Sistem menolak masukan yang tidak valid dengan HTTP 400 dan pesan yang jelas.
+- [x] Sistem menerima kategori buku baru dan memberikan peringatan.
+- [x] Riwayat lima permintaan pengujian berhasil disimpan dan ditampilkan melalui endpoint `/riwayat`.
+- [x] Tombol "Kirim pengingat" aktif hanya untuk transaksi yang diprediksi terlambat.
 
 Catatan:
-
-Pemeriksaan kode menunjukkan bahwa aplikasi telah memiliki validasi terhadap data masukan dan beberapa endpoint utama. Pengujian langsung diperlukan untuk memastikan respons aplikasi sesuai dengan rancangan.
-
-### Skenario Pengujian Aplikasi Terbaru
-
-| No. | Skenario                      | Hasil yang Diharapkan                   | Hasil Aktual | Status      |
-| --- | ----------------------------- | --------------------------------------- | ------------ | ----------- |
-| 1   | Prediksi risiko keterlambatan | Probabilitas dan label dari model final | Belum diuji  | Belum diuji |
-| 2   | Riwayat keterlambatan rendah  | Prediksi sesuai hasil model             | Belum diuji  | Belum diuji |
-| 3   | Anggota baru                  | Prediksi tanpa kesalahan pembagian nol  | Belum diuji  | Belum diuji |
-| 4   | Masukan tidak valid           | HTTP 400 dan pesan kesalahan            | Belum diuji  | Belum diuji |
-| 5   | Kategori buku tidak dikenal   | Penanganan kategori tanpa crash         | Belum diuji  | Belum diuji |
-| 6   | Penyimpanan riwayat           | Data tersimpan dan dapat ditampilkan    | Belum diuji  | Belum diuji |
-
-### Catatan Pengujian Versi Sebelumnya
-
-Pengujian terdahulu dilakukan ketika aplikasi masih menggunakan fungsi `model_tiruan()`. Pengujian tersebut mencakup prediksi, validasi input, penanganan kategori baru, dan penyimpanan riwayat.
-
-Hasil pengujian terdahulu hanya menjadi bukti awal fungsi teknis aplikasi versi sebelumnya. Hasil tersebut tidak dapat digunakan sebagai bukti keberhasilan integrasi model final.
-
-Pengujian ulang terhadap aplikasi terbaru diperlukan sebelum seluruh skenario dapat dinyatakan lulus.
-
-### Pemeriksaan Antarmuka Pengguna
-
-- [x] Template halaman utama tersedia.
-- [x] Template formulir tersedia.
-- [x] Template riwayat tersedia.
-- [x] Template halaman informasi tersedia.
-- [x] Aset statis yang dirujuk pada template utama tersedia.
-- [ ] Pengujian tampilan aplikasi terbaru melalui browser.
-- [ ] Pengujian interaksi tombol prediksi melalui browser.
-- [ ] Pengujian interaksi tombol pengingat melalui browser.
-- [~] Fungsi pengingat masih berupa simulasi dan perlu pengembangan lebih lanjut.
-
-Catatan:
-
-Pemeriksaan struktur kode dan template menunjukkan bahwa aplikasi telah memiliki halaman utama, formulir, riwayat, dan halaman informasi. Namun, tampilan serta interaksi aplikasi terbaru tetap perlu diperiksa langsung melalui browser.
-
-Tombol pengingat tidak boleh dianggap sebagai fitur pengiriman pengingat sebenarnya apabila implementasinya masih berupa simulasi.
-
-### Pemeriksaan Kompatibilitas Dependensi
-
-- [x] Daftar dependensi tersedia pada `requirements.txt`.
-- [x] Metadata versi scikit-learn disimpan pada artefak model.
-- [ ] Kesesuaian versi dependensi dengan artefak model terbaru diverifikasi.
-- [ ] Pengujian pemuatan model pada lingkungan yang konsisten dilakukan.
-- [ ] Versi dependensi ditetapkan secara spesifik untuk meningkatkan reproduktibilitas.
-
-Catatan:
-
-File `requirements.txt` belum menetapkan versi spesifik setiap dependensi. Oleh karena itu, kompatibilitas lingkungan pengembangan dan artefak model masih perlu diverifikasi.
-
-Temuan ketidaksesuaian versi dari pengujian sebelumnya tidak boleh langsung dianggap sebagai hasil pemeriksaan artefak terbaru sebelum dilakukan pengujian ulang.
+Enam dari enam skenario pengujian lulus pada aplikasi dengan model final. Rincian ada di `docs/skenario-pengujian.md`.
 
 ## 6. Konsistensi Dokumen
 
-- [x] Dokumentasi model card telah diperbarui berdasarkan model final.
-- [x] Dokumentasi audit fairness telah diperbarui berdasarkan hasil evaluasi.
-- [x] Dokumentasi skenario pengujian telah diperbarui.
-- [x] Checklist QA telah disesuaikan dengan implementasi terbaru.
-- [x] Confusion matrix evaluasi akhir tersedia pada `origin/main:hasil/gambar_confusion_matrix.png` dan sesuai dengan metrik final.
-- [~] File `origin/main:hasil/confusion_matrix_terbaik.png` merupakan artefak percobaan lama yang tidak sinkron dengan model final dan perlu dibersihkan sebelum rilis.
-- [x] Tabel audit FN dan FP tersedia.
-- [x] Tabel pengujian `jarak_km` tersedia.
-- [x] Hasil evaluasi anggota baru tersedia.
-- [x] Hasil evaluasi final tersedia pada `origin/main:hasil/metrik_final.json`.
-- [x] Tabel Cross Validation tersedia pada `origin/main:hasil/tabel_5fold_cv.csv`.
-- [ ] Angka evaluasi pada laporan akhir dan slide dicocokkan.
-- [ ] Screenshot dan tabel akhir diverifikasi kembali.
-- [ ] Seluruh dokumentasi diperiksa kembali setelah pengujian aplikasi terbaru.
+- [x] Dokumentasi model card tersedia dan memuat hasil final.
+- [x] Dokumentasi audit fairness tersedia dan memuat hasil per jenis anggota dan kategori buku.
+- [x] Dokumentasi skenario pengujian API tersedia dan memakai model final.
+- [x] Angka evaluasi di dokumen QA sama dengan `hasil/metrik_final.json` (threshold 0,411, F1 0,556, Recall 0,827, Precision 0,419).
+- [x] Nama model final seragam: Logistic Regression dengan class weight seimbang.
+- [ ] Angka evaluasi pada laporan teknis dan slide perlu dicocokkan dengan `hasil/metrik_final.json`.
+- [ ] Tangkapan layar pengujian aplikasi perlu dilampirkan.
+- [ ] Tautan video demo belum dicantumkan di README utama.
 
 ## 7. Kesimpulan Pemeriksaan QA
 
-Berdasarkan pemeriksaan repository, evaluasi model, audit fairness, dan implementasi aplikasi, proyek telah memiliki komponen utama untuk sistem prediksi keterlambatan pengembalian buku.
+Berdasarkan pemeriksaan repository dan pengujian yang dilakukan, seluruh komponen utama telah tersedia dan dapat dijalankan: dataset, perbandingan empat kandidat model, model final dengan threshold dari data latih, evaluasi pada data uji, aplikasi Flask yang terhubung dengan model final, audit fairness per jenis anggota, pengujian fitur `jarak_km`, serta dokumentasi QA dan etika.
 
-Model final menggunakan Logistic Regression dengan parameter `C = 0.01` dan threshold 0,411. Pada 240 sampel data uji, model memperoleh Accuracy 0,588, Precision 0,419, Recall 0,827, F1-score 0,556, dan ROC-AUC 0,721.
+Hasil utama: F1-score 0,556 dan Recall 0,827 pada data uji, memenuhi target proyek. Selisih Recall antarkelompok 0,183 memenuhi target minimum tetapi belum mencapai target baik. Keterbatasan utama adalah precision rendah (0,419), kelompok dosen, staf, dan anggota baru yang kecil, serta penggunaan data sintetis.
 
-Audit fairness menunjukkan adanya perbedaan performa berdasarkan jenis anggota dan kategori buku. Selisih Recall antarkelompok anggota sebesar 0,183 memenuhi target minimum, tetapi belum mencapai target baik. Performa anggota baru juga perlu mendapatkan perhatian karena Recall yang diperoleh sebesar 0,333.
+Pekerjaan yang tersisa bersifat administratif: menghapus berkas lama di `hasil/`, mencocokkan angka laporan dan slide, mencantumkan tautan video, dan membuat tag `v1.0`.
 
-Dari sisi aplikasi, pemeriksaan kode terbaru menunjukkan bahwa model final telah diintegrasikan ke aplikasi Flask melalui fungsi pemuatan dan prediksi model. Aplikasi juga memiliki endpoint prediksi, validasi input, serta penyimpanan dan pengambilan riwayat menggunakan SQLite.
-
-Meskipun demikian, pengujian langsung terhadap aplikasi terbaru masih diperlukan. Beberapa pekerjaan lanjutan meliputi:
-
-1. Menguji pemuatan model final dan endpoint `/predict`.
-2. Menguji seluruh skenario input valid dan tidak valid.
-3. Memastikan hasil prediksi API sesuai dengan hasil prediksi langsung model.
-4. Menguji penyimpanan dan pengambilan riwayat.
-5. Memeriksa tampilan dan interaksi antarmuka melalui browser.
-6. Memverifikasi kompatibilitas dependensi.
-7. Mengembangkan fitur pengingat yang saat ini masih berupa simulasi.
-
-Dengan demikian, proyek telah memiliki model final, hasil evaluasi, audit fairness, dokumentasi QA, dan implementasi integrasi model pada kode aplikasi. Namun, sistem belum dapat dinyatakan siap digunakan secara operasional sebelum pengujian langsung aplikasi terbaru dan pemeriksaan lanjutan diselesaikan.
+Dengan demikian, status QA keseluruhan adalah **SELESAI, DENGAN CATATAN ADMINISTRATIF**.

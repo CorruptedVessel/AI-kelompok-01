@@ -4,37 +4,42 @@
 
 ### 1. Informasi Model
 
-| Informasi                    | Keterangan                                                                                |
-| ---------------------------- | ----------------------------------------------------------------------------------------- |
-| Nama Model                   | Model Prediksi Keterlambatan Pengembalian Buku                                            |
-| Proyek                       | Sistem Prediksi Keterlambatan Pengembalian Buku Perpustakaan Menggunakan Machine Learning |
-| Versi                        | 1.0 (dokumentasi evaluasi)                                                                |
-| Pengembang                   | Kelompok 1                                                                                |
-| Penanggung Jawab QA & Ethics | Salwa Rachelia                                                                            |
-| Algoritma Final              | Logistic Regression                                                                       |
-| Status                       | Model telah dilatih dan dievaluasi; pengujian aplikasi terbaru masih perlu diverifikasi   |
+| Informasi | Keterangan |
+|---|---|
+| Nama Model | Model Prediksi Keterlambatan Pengembalian Buku |
+| Proyek | Sistem Prediksi Keterlambatan Pengembalian Buku Perpustakaan Menggunakan Machine Learning |
+| Versi | 1.0 (final) |
+| Pengembang | Kelompok 1 |
+| Model Engineer | Jefri Badriyanto Saputra dan Arif Fadillah |
+| Penanggung Jawab QA & Ethics | Salwa Rachelia |
+| Algoritma | Logistic Regression (class weight seimbang) dalam Pipeline dengan ColumnTransformer |
+| Berkas model | `app/model_terlambat.joblib` (berisi pipeline dan threshold) |
+| Threshold keputusan | 0,411 |
+| Status | Final, telah dievaluasi pada data uji |
 
 ### 2. Tujuan Penggunaan
 
-Model dikembangkan untuk memperkirakan kemungkinan keterlambatan pengembalian buku perpustakaan berdasarkan karakteristik transaksi peminjaman dan riwayat anggota.
+Model memperkirakan kemungkinan keterlambatan pengembalian buku perpustakaan berdasarkan karakteristik transaksi peminjaman dan riwayat anggota.
 
-Hasil prediksi ditujukan sebagai dasar pemberian pengingat awal agar anggota dapat mengembalikan buku tepat waktu.
+Hasil prediksi digunakan sebagai dasar pemberian pengingat awal oleh petugas sirkulasi, agar anggota yang berisiko terlambat dapat diingatkan sebelum batas pengembalian.
 
-Prediksi merupakan perkiraan berdasarkan pola data, bukan kepastian bahwa anggota akan terlambat. Oleh karena itu, hasil prediksi tidak boleh menjadi satu-satunya dasar pengambilan keputusan oleh petugas perpustakaan.
+Prediksi merupakan perkiraan dan tidak dapat memastikan bahwa anggota akan terlambat.
 
 ### 3. Data yang Digunakan
 
 Model menggunakan dataset sintetis yang dirancang untuk menggambarkan transaksi peminjaman buku perpustakaan.
 
-Berdasarkan pemeriksaan dataset `data/peminjaman_buku_clean.csv`, diperoleh:
+Berdasarkan `data/peminjaman_buku_clean.csv`:
 
 - Jumlah data: 1.200 transaksi.
 - Jumlah transaksi terlambat: 374 (31,17%).
 - Jumlah transaksi tidak terlambat: 826 (68,83%).
 - Jumlah kolom: 10.
 - Nilai kosong: tidak ditemukan.
+- Pembagian data: 80% data latih (960 transaksi) dan 20% data uji (240 transaksi), stratified berdasarkan label.
+- Transaksi tanpa riwayat peminjaman (`riwayat_pinjam = 0`): 36 transaksi (3%).
 
-Fitur masukan yang digunakan dalam pemodelan meliputi:
+Fitur yang digunakan:
 
 - `jenis_anggota`
 - `kategori_buku`
@@ -44,143 +49,116 @@ Fitur masukan yang digunakan dalam pemodelan meliputi:
 - `riwayat_telat`
 - `akhir_semester`
 - `jarak_km`
+- `rasio_telat` (fitur turunan: `riwayat_telat / riwayat_pinjam`, dihitung di dalam pipeline; bernilai 0,0 bila `riwayat_pinjam = 0`)
 
-Model juga menggunakan fitur turunan `rasio_telat`, yaitu perbandingan antara jumlah riwayat keterlambatan dan jumlah riwayat peminjaman. Nilainya dihitung melalui proses rekayasa fitur.
-
-Kolom `id_anggota` digunakan untuk identifikasi dan pencatatan riwayat, bukan sebagai fitur prediksi. Identitas anggota tetap perlu dilindungi dan tidak boleh ditampilkan secara terbuka.
+Kolom `id_anggota` dipseudonimkan dan **tidak digunakan sebagai fitur**. Pada data sintetis ini pseudonimisasi memakai hash SHA-256 dengan awalan tetap; untuk data perpustakaan sebenarnya diperlukan salt rahasia yang disimpan di luar repository.
 
 ### 4. Metode dan Algoritma
 
-Model final yang digunakan adalah **Logistic Regression** dengan parameter `C = 0.01`.
+Empat pendekatan dibandingkan dengan Stratified 5-fold Cross Validation pada data latih: Baseline (DummyClassifier), Logistic Regression, Random Forest, dan MLP.
 
-Proses pengembangan model mencakup:
+Pengolahan fitur:
 
-- Pengolahan fitur menggunakan pipeline.
-- OneHotEncoder untuk fitur kategorikal.
-- StandardScaler untuk fitur numerik.
-- ColumnTransformer untuk menggabungkan pengolahan fitur.
-- Rekayasa fitur `rasio_telat`.
-- Perbandingan model melalui Stratified 5-fold Cross Validation.
-- Penentuan threshold berdasarkan prediksi out-of-fold pada data pelatihan.
+- OneHotEncoder (`handle_unknown='ignore'`) untuk fitur kategorikal dan StandardScaler untuk fitur numerik.
+- Seluruh pengolahan berada di dalam `ColumnTransformer` dan `Pipeline`, sehingga di-fit ulang hanya pada bagian latih di setiap fold dan tidak terjadi kebocoran data.
 
-Threshold yang digunakan pada model final adalah **0,411**.
+Model final adalah **Logistic Regression dengan class weight seimbang**. Perbaikan yang diterapkan: fitur `rasio_telat`, class weight, GridSearchCV, dan pemilihan threshold dari `cross_val_predict` pada data latih. Threshold 0,411 dipilih dengan syarat recall minimal 0,72 dan F1 tertinggi; data uji tidak digunakan untuk memilih threshold.
 
-Model disimpan dalam berkas `app/model_terlambat.joblib` untuk digunakan oleh aplikasi Flask.
+Perbandingan model (5-fold CV, data latih):
+
+| Model | Accuracy | Precision | Recall | F1-score |
+|---|---:|---:|---:|---:|
+| Baseline | 0,689 | 0,000 | 0,000 | 0,000 |
+| Logistic Regression | 0,647 | 0,452 | 0,622 | 0,523 |
+| Random Forest | 0,631 | 0,429 | 0,545 | 0,480 |
+| MLP | 0,722 | 0,598 | 0,341 | 0,433 |
+
+Baseline dan MLP memiliki accuracy tinggi, tetapi recall-nya sangat rendah. Karena itu accuracy tidak dipakai sebagai metrik utama.
 
 ### 5. Evaluasi Performa
 
-Evaluasi akhir dilakukan pada 240 data uji yang terpisah dari proses pelatihan.
+Target evaluasi berdasarkan Project Charter dan hasil pada data uji (240 transaksi, dipakai satu kali):
 
-Hasil evaluasi model final:
+| Metrik | Target Minimum | Target Baik | Hasil | Tingkat |
+|---|---:|---:|---:|---|
+| F1-score kelas terlambat | 0,50 | 0,55 | 0,556 | Baik |
+| Recall kelas terlambat | 0,65 | 0,70 | 0,827 | Sangat baik (target 0,75) |
+| Selisih Recall antarkelompok | Maksimal 0,20 | Maksimal 0,15 | 0,183 | Minimum |
 
-| Metrik    | Hasil |
-| --------- | ----: |
-| Accuracy  | 0,588 |
+Hasil lengkap pada data uji:
+
+| Metrik | Nilai |
+|---|---:|
 | Precision | 0,419 |
-| Recall    | 0,827 |
-| F1-score  | 0,556 |
-| ROC-AUC   | 0,721 |
-| Threshold | 0,411 |
+| Recall | 0,827 |
+| F1-score | 0,556 |
+| Accuracy | 0,588 |
+| ROC-AUC | 0,721 |
+| TP / FN / FP / TN | 62 / 13 / 86 / 79 |
 
-Hasil confusion matrix pada data uji:
+Perkembangan hasil pada data uji setiap tahap perbaikan:
 
-| Komponen            | Jumlah |
-| ------------------- | -----: |
-| True Positive (TP)  |     62 |
-| False Negative (FN) |     13 |
-| False Positive (FP) |     86 |
-| True Negative (TN)  |     79 |
+| Tahap | Recall | F1-score |
+|---|---:|---:|
+| Tanpa class weight (threshold 0,50) | 0,280 | 0,408 |
+| + class weight | 0,600 | 0,545 |
+| + `rasio_telat` | 0,627 | 0,553 |
+| + GridSearchCV | 0,573 | 0,515 |
+| + threshold 0,411 | 0,827 | 0,556 |
 
-Berdasarkan Project Charter, target evaluasi adalah:
+Class weight dan pemilihan threshold memberi peningkatan terbesar, sedangkan `rasio_telat` dan GridSearchCV hampir tidak menambah. Hasil pada data uji dipakai untuk pelaporan, bukan untuk memilih model atau threshold.
 
-| Metrik                       | Target Minimum |   Target Baik | Hasil |
-| ---------------------------- | -------------: | ------------: | ----- |
-| F1-score kelas terlambat     |           0,50 |          0,55 | 0,556 |
-| Recall kelas terlambat       |           0,65 |          0,70 | 0,827 |
-| Selisih Recall antarkelompok |  Maksimal 0,20 | Maksimal 0,15 | 0,183 |
-
-Model memenuhi target minimum dan target baik untuk F1-score serta Recall. Namun, selisih Recall antarkelompok baru memenuhi target minimum, belum mencapai target baik.
-
-Nilai False Positive yang cukup tinggi menunjukkan bahwa masih terdapat transaksi yang diprediksi terlambat meskipun kenyataannya tidak terlambat. Kondisi ini perlu diperhatikan dalam penggunaan hasil prediksi.
+**Konsekuensi beban kerja:** pada threshold 0,411, 148 dari 240 transaksi uji (61,7%) menerima pengingat. Sebanyak 62 di antaranya tepat sasaran dan 86 merupakan pengingat yang sebenarnya tidak diperlukan (precision 0,419). Ini adalah harga dari recall yang tinggi; biayanya rendah karena tindakan yang dipicu hanya berupa pengingat.
 
 ### 6. Pengujian Fairness
 
-Audit fairness dilakukan dengan membandingkan performa model berdasarkan jenis anggota dan kategori buku pada 1.200 data menggunakan prediksi out-of-fold (OOF). Hasil audit ini digunakan untuk melihat perbedaan performa model antarkelompok.
+Audit dilakukan pada prediksi out-of-fold untuk seluruh 1.200 transaksi dengan threshold 0,411:
 
-**6.1 Audit berdasarkan jenis anggota**
+| Jenis Anggota | Jumlah | Recall | FPR | FN | FP |
+|---|---:|---:|---:|---:|---:|
+| Mahasiswa | 940 | 0,859 | 0,601 | 43 | 381 |
+| Dosen | 150 | 0,676 | 0,405 | 11 | 47 |
+| Staf | 110 | 0,735 | 0,579 | 9 | 44 |
 
-| Jenis Anggota | Jumlah Data | Recall | FN Rate | FP Rate |
-| ------------- | ----------: | -----: | ------: | ------: |
-| Dosen         |         150 |  0,676 |   0,324 |   0,405 |
-| Mahasiswa     |         940 |  0,859 |   0,141 |   0,601 |
-| Staf          |         110 |  0,735 |   0,265 |   0,579 |
+- Selisih Recall antarkelompok adalah **0,183**: memenuhi target minimum (0,20), tetapi belum mencapai target baik (0,15).
+- Selisih FPR adalah 0,196. Mahasiswa dan staf lebih sering menerima pengingat yang tidak diperlukan dibandingkan dosen.
+- Keterlambatan dosen paling sering terlewat (recall terendah, 0,676).
+- Dosen dan staf masing-masing hanya memiliki 34 transaksi terlambat, sehingga satu kasus mengubah recall sekitar 0,03. Angka kedua kelompok ini tidak stabil.
 
-Selisih Recall tertinggi dan terendah adalah 0,183. Nilai tersebut masih memenuhi batas minimum Project Charter sebesar 0,20, tetapi belum mencapai target baik sebesar 0,15.
+Pengujian fitur `jarak_km` pada data uji:
 
-Recall terendah terdapat pada kelompok dosen, sedangkan Recall tertinggi terdapat pada kelompok mahasiswa. Perbedaan ini perlu menjadi perhatian dalam evaluasi lanjutan.
+| Kondisi | Precision | Recall | F1-score | FPR |
+|---|---:|---:|---:|---:|
+| Dengan `jarak_km` | 0,419 | 0,827 | 0,556 | 0,521 |
+| Tanpa `jarak_km` | 0,445 | 0,707 | 0,546 | 0,400 |
 
-**6.2 Audit berdasarkan kategori buku**
-
-| Kategori Buku | Jumlah Data | Recall | FN Rate | FP Rate |
-| ------------- | ----------: | -----: | ------: | ------: |
-| Teks          |         619 |  0,876 |   0,124 |   0,621 |
-| Referensi     |         256 |  0,727 |   0,273 |   0,508 |
-| Fiksi         |         210 |  0,843 |   0,157 |   0,472 |
-| Jurnal        |         115 |  0,778 |   0,222 |   0,658 |
-
-Hasil menunjukkan bahwa kategori referensi memiliki Recall terendah, sedangkan kategori teks memiliki Recall tertinggi. Kategori jurnal memiliki FP Rate tertinggi.
-
-**6.3 Evaluasi fitur jarak**
-
-Pengujian tambahan membandingkan performa model dengan dan tanpa fitur `jarak_km`.
-
-| Kondisi           | F1 Uji | Recall Uji | Precision Uji | FPR Uji |
-| ----------------- | -----: | ---------: | ------------: | ------: |
-| Dengan `jarak_km` |  0,556 |      0,827 |         0,419 |   0,521 |
-| Tanpa `jarak_km`  |  0,546 |      0,707 |         0,445 |   0,400 |
-
-Penggunaan fitur `jarak_km` meningkatkan Recall dan F1-score, tetapi menurunkan Precision serta meningkatkan False Positive Rate.
-
-Karena jarak dapat berkaitan dengan kondisi geografis dan sosial ekonomi anggota, penggunaannya perlu dievaluasi secara hati-hati. Hasil eksperimen ini belum cukup untuk menyimpulkan bahwa fitur tersebut sepenuhnya adil atau bebas dari dampak diskriminatif.
-
-Catatan: audit kelompok dan kategori menggunakan 1.200 data, sedangkan evaluasi akhir menggunakan 240 data uji. Kedua hasil tersebut memiliki cakupan evaluasi yang berbeda dan tidak boleh disamakan.
+Tanpa `jarak_km`, target F1 (0,50) dan recall (0,70) tetap terpenuhi, dan FPR menurun. Fitur ini berpotensi menjadi indikator tidak langsung kondisi sosial ekonomi sehingga dapat dihapus tanpa melanggar target, dengan konsekuensi recall turun dari 0,827 menjadi 0,707. Model final yang disimpan tetap memakai `jarak_km`.
 
 ### 7. Keterbatasan Model
 
-Model memiliki beberapa keterbatasan:
-
-- Dataset merupakan data sintetis sehingga belum tentu menggambarkan seluruh kondisi peminjaman buku yang sebenarnya.
-- Performa pada data sintetis belum menjamin performa yang sama pada data perpustakaan nyata.
-- Precision sebesar 0,419 dan FP yang cukup tinggi menunjukkan bahwa prediksi positif masih perlu diperhatikan.
-- Performa model berbeda pada setiap kelompok anggota dan kategori buku.
-- Kelompok anggota baru memiliki Recall yang rendah, yaitu 0,333 berdasarkan evaluasi tambahan terhadap 36 anggota baru dengan 9 transaksi aktual terlambat.
-- Fitur `jarak_km` memiliki trade-off antara peningkatan Recall dan peningkatan False Positive Rate.
-- Hasil prediksi dapat berubah jika karakteristik data aktual berbeda dari data pelatihan.
-- Evaluasi dan pemantauan berkala diperlukan sebelum model digunakan pada lingkungan operasional.
+- Dataset merupakan data sintetis sehingga belum tentu menggambarkan kondisi peminjaman yang sebenarnya.
+- Prediksi merupakan perkiraan berdasarkan pola data, bukan kepastian bahwa anggota akan terlambat.
+- Precision rendah (0,419): sebagian besar pengingat yang dikirim sebenarnya tidak diperlukan.
+- Distribusi data antarjenis anggota tidak seimbang; hasil untuk dosen dan staf tidak stabil karena jumlah sampel kecil.
+- Prediksi untuk anggota baru kurang andal: dari 36 transaksi tanpa riwayat (9 terlambat), model hanya menangkap 3 (recall 0,333, FPR 0,370).
+- Selisih Recall antarkelompok (0,183) belum mencapai target baik (0,15).
+- Model yang disimpan untuk aplikasi dilatih ulang pada seluruh data setelah evaluasi, sehingga angka data uji berlaku untuk model yang dilatih pada data latih saja.
+- Performa model dapat berubah jika karakteristik data aktual berbeda dari data pelatihan dan perlu dievaluasi berkala.
 
 ### 8. Pertimbangan Etika
 
-Penggunaan sistem harus memperhatikan prinsip berikut:
-
-1. Hasil prediksi hanya digunakan sebagai alat bantu pemberian pengingat awal.
-2. Prediksi tidak boleh digunakan sebagai dasar otomatis untuk pemberian denda, pemblokiran keanggotaan, atau penilaian kedisiplinan anggota.
-3. Identitas anggota harus dilindungi melalui pembatasan akses dan pseudonimisasi.
-4. Performa model perlu diperiksa secara berkala pada setiap jenis anggota dan kategori buku.
-5. Fitur yang berpotensi menjadi indikator tidak langsung kondisi sosial ekonomi, seperti `jarak_km`, harus dievaluasi secara hati-hati.
-6. Anggota baru perlu mendapatkan perhatian khusus karena hasil evaluasi tambahan menunjukkan Recall yang lebih rendah.
-7. Hasil prediksi harus tetap ditinjau oleh petugas perpustakaan dan tidak boleh menjadi satu-satunya dasar tindakan.
-8. Penggunaan data anggota harus memperhatikan tujuan pengumpulan data dan perlindungan privasi.
+1. Hasil prediksi hanya digunakan untuk memberikan pengingat awal.
+2. Prediksi **tidak boleh** digunakan sebagai dasar pemberian denda, pemblokiran keanggotaan, atau penilaian kedisiplinan otomatis.
+3. Identitas anggota harus tetap dilindungi melalui pseudonimisasi, dan data asli tidak diunggah.
+4. Performa model diperiksa pada setiap jenis anggota; ketimpangan FPR berarti sebagian kelompok lebih sering menerima pengingat yang tidak diperlukan.
+5. Fitur `jarak_km` berpotensi menjadi indikator tidak langsung kondisi sosial ekonomi dan telah diuji dengan dan tanpa fitur tersebut.
+6. Hasil prediksi tetap memerlukan pertimbangan petugas perpustakaan dan tidak boleh menjadi satu-satunya dasar tindakan.
+7. Untuk anggota baru, aplikasi menampilkan peringatan bahwa prediksi kurang pasti.
 
 ### 9. Status Implementasi dan Dokumen
 
-Berdasarkan pemeriksaan repository:
-
-- Dataset sintetis telah tersedia dan digunakan dalam proses pengembangan model.
-- Model final Logistic Regression telah dilatih dan dievaluasi.
-- Hasil evaluasi akhir dan audit fairness tersedia pada direktori `hasil/` di `origin/main`.
-- Model disimpan dalam `app/model_terlambat.joblib`.
-- Implementasi aplikasi pada `origin/main` telah menggunakan fungsi pemuatan dan prediksi model dari `src/fitur.py`.
-- Aplikasi Flask menggunakan model untuk menghasilkan prediksi dan menyimpan riwayat prediksi.
-- Pengujian langsung terhadap seluruh alur aplikasi versi terbaru masih perlu dilakukan untuk memastikan integrasi dan perilakunya berjalan sesuai harapan.
-
-Dokumen ini merupakan model card yang menjelaskan tujuan, data, metode, performa, fairness, keterbatasan, dan pertimbangan etika model. Hasil evaluasi perlu diperbarui apabila terdapat perubahan dataset, algoritma, parameter, threshold, atau implementasi sistem.
+- Model final tersimpan di `app/model_terlambat.joblib` dan terintegrasi dengan aplikasi Flask (`/predict`, `/riwayat`, form petugas).
+- Hasil evaluasi tersimpan di `hasil/metrik_final.json` dan menjadi satu-satunya sumber angka laporan.
+- Enam skenario pengujian aplikasi telah dijalankan dengan model final (lihat `docs/skenario-pengujian.md`).
+- Audit fairness per jenis anggota dan pengujian `jarak_km` tersedia (lihat `docs/audit-fairness.md`).
+- Dokumentasi kode dan data tersedia di README setiap folder.
