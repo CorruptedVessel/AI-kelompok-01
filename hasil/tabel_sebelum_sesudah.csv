@@ -1,0 +1,7 @@
+Tahap,Accuracy,Precision,Recall,F1,ROC-AUC,FN,FP
+A. LR tanpa class weight (thr 0,50),0.746,0.75,0.28,0.408,0.726,54,7
+B. + class_weight balanced (thr 0,50),0.688,0.5,0.6,0.545,0.72,30,45
+C. + rasio_telat (thr 0,50),0.683,0.495,0.627,0.553,0.726,28,48
+D. + GridSearchCV (thr 0,50),0.662,0.467,0.573,0.515,0.721,32,49
+E. + threshold 0.411 (tuning OOF latih),0.588,0.419,0.827,0.556,0.721,13,86
+E'. Threshold nested (estimasi jujur),0.566,0.401,0.799,0.534,0.711,60,357

@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Riwayat Prediksi{% endblock %}
+{% block konten %}
+<div class="flex items-center flex-wrap justify-between gap20 mb-30">
+  <h3>Riwayat Prediksi</h3>
+  <ul class="breadcrumbs flex items-center flex-wrap justify-start gap10">
+    <li><a href="{{ url_for('home') }}"><div class="text-tiny">Dashboard</div></a></li>
+    <li><i class="icon-chevron-right"></i></li>
+    <li><div class="text-tiny">Riwayat</div></li>
+  </ul>
+</div>
+
+<div class="wg-box">
+  <div class="flex items-center justify-between flex-wrap gap20 mb-14">
+    <div class="body-title">20 prediksi terakhir</div>
+    <button class="k1-btn sekunder" id="btnMuat" type="button" style="height:40px">Muat ulang</button>
+  </div>
+  <div class="k1-scroll">
+    <table class="k1-table">
+      <thead><tr><th>Waktu</th><th>ID anggota</th><th>Jenis</th><th>Kategori</th><th>Buku</th><th>Riwayat (telat/pinjam)</th><th>Akhir sem.</th><th>Probabilitas</th><th>Hasil</th></tr></thead>
+      <tbody id="isi"></tbody>
+    </table>
+  </div>
+  <div class="body-text mt-10" id="kosong" style="display:none">Belum ada prediksi. Buka halaman <a href="{{ url_for('form') }}">Cek Risiko Transaksi</a> untuk membuat prediksi pertama.</div>
+  <div class="text-tiny mt-10">Data diambil dari endpoint <code>GET /riwayat</code> (log SQLite).</div>
+</div>
+{% endblock %}
+{% block skrip %}
+<script>
+function sel(teks, kelas) {
+  const td = document.createElement("td");
+  if (kelas) { const s = document.createElement("span"); s.className = kelas.k; s.textContent = teks; td.appendChild(s); }
+  else td.textContent = teks;
+  return td;
+}
+async function muat() {
+  const isi = document.getElementById("isi");
+  isi.replaceChildren();
+  try {
+    const res = await fetch("/riwayat");
+    const d = await res.json();
+    const rows = d.data || [];
+    document.getElementById("kosong").style.display = rows.length ? "none" : "block";
+    rows.forEach(r => {
+      const tr = document.createElement("tr");
+      tr.appendChild(sel(r.waktu_prediksi));
+      tr.appendChild(sel(r.id_anggota));                       // textContent: aman dari HTML injection
+      tr.appendChild(sel(r.jenis_anggota));
+      tr.appendChild(sel(r.kategori_buku + (r.kategori_dikenal ? "" : " (baru)")));
+      tr.appendChild(sel(r.jumlah_buku));
+      tr.appendChild(sel(r.riwayat_telat + " / " + r.riwayat_pinjam));
+      tr.appendChild(sel(r.akhir_semester ? "Ya" : "Tidak"));
+      tr.appendChild(sel((r.probabilitas * 100).toFixed(1) + "%"));
+      tr.appendChild(r.terlambat ? sel("Berisiko", {k: "k1-badge bad"}) : sel("Aman", {k: "k1-badge ok"}));
+      isi.appendChild(tr);
+    });
+  } catch (e) { toast("Gagal memuat riwayat."); }
+}
+document.getElementById("btnMuat").addEventListener("click", muat);
+muat();
+</script>
+{% endblock %}

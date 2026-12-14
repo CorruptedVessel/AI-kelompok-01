@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <title>{% block title %}Prediksi Keterlambatan Buku{% endblock %} | Kelompok 1</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Sistem pendukung petugas sirkulasi: prediksi transaksi peminjaman buku yang berisiko terlambat.">
+
+    <!-- Gaya dasar dari tema Dataflow (lihat bagian atribusi di README) -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/animate.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/animation.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/bootstrap.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/bootstrap-select.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='font/fonts.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='icon/style.css') }}">
+    <!-- Gaya khusus aplikasi ini -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/kelompok1.css') }}">
+    <link rel="shortcut icon" href="{{ url_for('static', filename='images/favicon.png') }}">
+</head>
+<body class="body">
+<div id="wrapper">
+  <div id="page" class="">
+    <div class="layout-wrap">
+
+      <!-- Menu kiri -->
+      <div class="overplay-menu"></div>
+      <div class="section-menu-left">
+        <div class="box-logo">
+          <a href="{{ url_for('home') }}" class="k1-brand" id="site-logo-inner">
+            <span class="mark">K1</span>
+            <span class="teks"><b>Cek Risiko Buku</b><small>Perpustakaan Kampus</small></span>
+          </a>
+          <div class="button-show-hide"><i class="icon-chevron-left"></i></div>
+        </div>
+        <div class="section-menu-left-wrap">
+          <div class="center">
+            <div class="center-item">
+              <ul>
+                <li class="menu-item {{ 'active' if halaman == 'dashboard' }}">
+                  <a href="{{ url_for('home') }}" class="{{ 'active' if halaman == 'dashboard' }}">
+                    <div class="icon"><i class="icon-home"></i></div><div class="text">Dashboard</div>
+                  </a>
+                </li>
+                <li class="menu-item {{ 'active' if halaman == 'form' }}">
+                  <a href="{{ url_for('form') }}" class="{{ 'active' if halaman == 'form' }}">
+                    <div class="icon"><i class="icon-clipboard"></i></div><div class="text">Cek Risiko Transaksi</div>
+                  </a>
+                </li>
+                <li class="menu-item {{ 'active' if halaman == 'riwayat' }}">
+                  <a href="{{ url_for('halaman_riwayat') }}" class="{{ 'active' if halaman == 'riwayat' }}">
+                    <div class="icon"><i class="icon-clock"></i></div><div class="text">Riwayat Prediksi</div>
+                  </a>
+                </li>
+                <li class="menu-item {{ 'active' if halaman == 'tentang' }}">
+                  <a href="{{ url_for('tentang') }}" class="{{ 'active' if halaman == 'tentang' }}">
+                    <div class="icon"><i class="icon-info"></i></div><div class="text">Tentang Model &amp; Etika</div>
+                  </a>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Konten kanan -->
+      <div class="section-content-right">
+        <div class="header-dashboard">
+          <div class="wrap">
+            <div class="header-left">
+              <a href="{{ url_for('home') }}" class="k1-brand"><span class="mark">K1</span></a>
+              <div class="button-show-hide"><i class="icon-menu"></i></div>
+              <div class="body-title">{% block judul_header %}Sistem Prediksi Keterlambatan Pengembalian Buku{% endblock %}</div>
+            </div>
+            <div class="header-grid">
+              <div class="k1-user">
+                <img src="{{ url_for('static', filename='images/avatar/user-default.jpg') }}" alt="Petugas">
+                <div><div class="nama">Petugas Sirkulasi</div><small>Perpustakaan kampus</small></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="main-content">
+          <div class="main-content-inner">
+            <div class="main-content-wrap">
+              {% block konten %}{% endblock %}
+            </div>
+          </div>
+          <div class="bottom-page">
+            <div class="body-text">Kelompok 1 &middot; Artificial Intelligence &middot; S1 Informatika UNP. Skor risiko hanya untuk pengingat, bukan denda atau pemblokiran.</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div class="k1-toast" id="toast"></div>
+
+<script src="{{ url_for('static', filename='js/default-theme.js') }}"></script>
+<script src="{{ url_for('static', filename='js/jquery.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/bootstrap.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/bootstrap-select.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+<script>
+  function toast(teks) {
+    const t = document.getElementById("toast");
+    t.textContent = teks; t.classList.add("tampil");
+    setTimeout(() => t.classList.remove("tampil"), 3500);
+  }
+</script>
+{% block skrip %}{% endblock %}
+</body>
+</html>
